@@ -6,128 +6,91 @@ namespace Fundrik\WordPress\Tests\Integration\WordPressRuntime;
 
 use Brain\Monkey\Functions;
 use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntime;
-use Fundrik\WordPress\Tests\MockeryTestCase;
-use Mockery;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockType;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockTypeRegistry;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpPostType;
+use Fundrik\WordPress\Tests\WordPressTestCase;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use WP_Block_Type;
-use WP_Block_Type_Registry;
-use WP_Post_Type;
 
 #[CoversClass( WordPressRuntime::class )]
-final class WordPressRuntimeTest extends MockeryTestCase {
+final class WordPressRuntimeTest extends WordPressTestCase {
 
-	private WordPressRuntime $context;
+	private WordPressRuntime $runtime;
 
+	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
 
-		$this->context = new WordPressRuntime();
+		$this->runtime = new WordPressRuntime();
 	}
 
-	// ---------------------------------------------------------------------
-	// get_current_post()
-	// ---------------------------------------------------------------------
+	#[Override]
+	protected function tearDown(): void {
+
+		WpBlockTypeRegistry::reset_instance();
+
+		parent::tearDown();
+	}
 
 	#[Test]
-	public function get_current_post_returns_wordpress_result(): void {
+	public function get_registered_post_types_returns_and_caches_wordpress_result(): void {
 
-		$post = Mockery::mock( \WP_Post::class );
+		$post_types = [ 'fundrik_campaign' => new WpPostType() ];
+
+		Functions\expect( 'get_post_types' )
+			->once()
+			->with( [], 'objects' )
+			->andReturn( $post_types );
+
+		$first = $this->runtime->get_registered_post_types();
+		$second = $this->runtime->get_registered_post_types();
+
+		self::assertSame( $post_types, $first );
+		self::assertSame( $post_types, $second );
+	}
+
+	#[Test]
+	public function get_registered_block_types_returns_and_caches_registry_result(): void {
+
+		$block_types = [ 'fundrik/campaign-settings' => new WpBlockType() ];
+		WpBlockTypeRegistry::set_instance( new WpBlockTypeRegistry( $block_types ) );
+
+		$first = $this->runtime->get_registered_block_types();
+
+		WpBlockTypeRegistry::set_instance(
+			new WpBlockTypeRegistry( [ 'core/paragraph' => new WpBlockType() ] ),
+		);
+
+		$second = $this->runtime->get_registered_block_types();
+
+		self::assertSame( $block_types, $first );
+		self::assertSame( $block_types, $second );
+	}
+
+	#[Test]
+	public function get_current_post_returns_wordpress_post(): void {
+
+		$post = $this->make_post( id: 42 );
 
 		Functions\expect( 'get_post' )
 			->once()
 			->withNoArgs()
 			->andReturn( $post );
 
-		self::assertSame( $post, $this->context->get_current_post() );
-	}
-
-	// ---------------------------------------------------------------------
-	// get_registered_post_types()
-	// ---------------------------------------------------------------------
-
-	#[Test]
-	public function get_registered_post_types_returns_wordpress_result(): void {
-
-		$post_types = [
-			'fundrik_campaign' => Mockery::mock( WP_Post_Type::class ),
-		];
-
-		Functions\expect( 'get_post_types' )
-			->once()
-			->with( [], 'objects' )
-			->andReturn( $post_types );
-
-		$result = $this->context->get_registered_post_types();
-
-		self::assertSame( $post_types, $result );
+		self::assertSame( $post, $this->runtime->get_current_post() );
 	}
 
 	#[Test]
-	public function get_registered_post_types_caches_wordpress_result(): void {
+	public function get_current_post_returns_null_when_wordpress_has_no_current_post(): void {
 
-		$post_types = [
-			'fundrik_campaign' => Mockery::mock( WP_Post_Type::class ),
-		];
-
-		Functions\expect( 'get_post_types' )
+		Functions\expect( 'get_post' )
 			->once()
-			->with( [], 'objects' )
-			->andReturn( $post_types );
+			->withNoArgs()
+			->andReturn( null );
 
-		$first = $this->context->get_registered_post_types();
-		$second = $this->context->get_registered_post_types();
-
-		self::assertSame( $post_types, $first );
-		self::assertSame( $post_types, $second );
-	}
-
-	// ---------------------------------------------------------------------
-	// get_registered_block_types()
-	// ---------------------------------------------------------------------
-
-	#[Test]
-	public function get_registered_block_types_returns_registry_result(): void {
-
-		$blocks = [
-			'fundrik/campaign-settings' => Mockery::mock( WP_Block_Type::class ),
-		];
-
-		$instance = Mockery::mock( WP_Block_Type_Registry::class );
-
-		$instance
-			->shouldReceive( 'get_all_registered' )
-			->once()
-			->andReturn( $blocks );
-
-		WP_Block_Type_Registry::set_instance( $instance );
-
-		$result = $this->context->get_registered_block_types();
-
-		self::assertSame( $blocks, $result );
-	}
-
-	#[Test]
-	public function get_registered_block_types_caches_registry_result(): void {
-
-		$blocks = [
-			'fundrik/campaign-settings' => Mockery::mock( WP_Block_Type::class ),
-		];
-
-		$instance = Mockery::mock( WP_Block_Type_Registry::class );
-
-		$instance
-			->shouldReceive( 'get_all_registered' )
-			->once()
-			->andReturn( $blocks );
-
-		WP_Block_Type_Registry::set_instance( $instance );
-
-		$first = $this->context->get_registered_block_types();
-		$second = $this->context->get_registered_block_types();
-
-		self::assertSame( $blocks, $first );
-		self::assertSame( $blocks, $second );
+		self::assertNull( $this->runtime->get_current_post() );
 	}
 }

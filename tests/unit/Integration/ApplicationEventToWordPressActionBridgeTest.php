@@ -16,290 +16,231 @@ use Fundrik\Core\Components\Donations\Application\Events\DonationCreatedEvent;
 use Fundrik\Core\Components\Donations\Application\Events\DonationRefundedEvent;
 use Fundrik\Core\Components\Donations\Application\Events\DonationRejectedEvent;
 use Fundrik\Core\Components\Donations\Application\Events\DonationSucceededEvent;
+use Fundrik\Core\Components\Shared\Application\Events\ApplicationEventInterface;
 use Fundrik\Core\Components\Shared\Domain\EntityId;
+use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
+use Fundrik\WordPress\Components\Campaigns\Domain\Exceptions\InvalidCampaignIdException;
+use Fundrik\WordPress\Components\Donations\Domain\DonationId;
+use Fundrik\WordPress\Components\Donations\Domain\Exceptions\InvalidDonationIdException;
 use Fundrik\WordPress\Integration\ApplicationEventToWordPressActionBridge;
 use Fundrik\WordPress\Tests\Fixtures\DummyApplicationEvent;
 use Fundrik\WordPress\Tests\Fixtures\DummyCampaignApplicationEvent;
+use Fundrik\WordPress\Tests\Fixtures\DummyDonationApplicationEvent;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Mockery;
-use Mockery\Expectation;
 use Mockery\MockInterface;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 use Psr\Log\LoggerInterface;
 
 #[CoversClass( ApplicationEventToWordPressActionBridge::class )]
+#[UsesClass( CampaignId::class )]
+#[UsesClass( InvalidCampaignIdException::class )]
+#[UsesClass( DonationId::class )]
+#[UsesClass( InvalidDonationIdException::class )]
 final class ApplicationEventToWordPressActionBridgeTest extends WordPressTestCase {
 
-	private LoggerInterface&MockInterface $logger;
-	private ApplicationEventToWordPressActionBridge $consumer;
+	private const int CAMPAIGN_ID = 42;
+	private const string DONATION_ID = '123e4567-e89b-42d3-a456-426614174000';
 
+	private LoggerInterface&MockInterface $logger;
+	private ApplicationEventToWordPressActionBridge $bridge;
+
+	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
 
-		/** Logger mock.
-		 *
-		 * @var LoggerInterface&MockInterface $logger
-		 */
-		$logger = Mockery::mock( LoggerInterface::class );
-
-		$this->logger = $logger;
-		$this->consumer = new ApplicationEventToWordPressActionBridge( $this->logger );
+		$this->logger = Mockery::mock( LoggerInterface::class );
+		$this->bridge = new ApplicationEventToWordPressActionBridge( $this->logger );
 	}
 
 	#[Test]
-	public function consume_dispatches_campaign_created_event_to_wordpress_actions(): void {
+	#[DataProvider( 'supported_campaign_event_cases' )]
+	public function consume_publishes_campaign_event_to_matching_wordpress_action(
+		ApplicationEventInterface $event,
+		string $action,
+	): void {
 
-		$event = new CampaignCreatedEvent( EntityId::create( 11 ) );
-
-		Actions\expectDone( 'fundrik_campaign_created' )
+		Actions\expectDone( $action )
 			->once()
-			->with( 11 );
+			->with( self::CAMPAIGN_ID );
 
-		$this->consumer->consume( $event );
+		$this->bridge->consume( $event );
 	}
 
 	#[Test]
-	public function consume_dispatches_campaign_donations_enabled_event_to_wordpress_actions(): void {
+	#[DataProvider( 'supported_donation_event_cases' )]
+	public function consume_publishes_donation_event_to_matching_wordpress_action(
+		ApplicationEventInterface $event,
+		string $action,
+	): void {
 
-		$event = new CampaignDonationsEnabledEvent( EntityId::create( 12 ) );
-
-		Actions\expectDone( 'fundrik_campaign_donations_enabled' )
+		Actions\expectDone( $action )
 			->once()
-			->with( 12 );
+			->with( self::DONATION_ID );
 
-		$this->consumer->consume( $event );
+		$this->bridge->consume( $event );
 	}
 
 	#[Test]
-	public function consume_dispatches_campaign_donations_disabled_event_to_wordpress_actions(): void {
+	#[DataProvider( 'invalid_event_id_cases' )]
+	public function consume_logs_warning_and_skips_action_when_event_id_is_invalid(
+		ApplicationEventInterface $event,
+		string $action,
+		string $message,
+		string $reason,
+	): void {
 
-		$event = new CampaignDonationsDisabledEvent( EntityId::create( 14 ) );
-
-		Actions\expectDone( 'fundrik_campaign_donations_disabled' )
-			->once()
-			->with( 14 );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_campaign_renamed_event_to_wordpress_actions(): void {
-
-		$event = new CampaignRenamedEvent( EntityId::create( 15 ) );
-
-		Actions\expectDone( 'fundrik_campaign_renamed' )
-			->once()
-			->with( 15 );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_campaign_target_changed_event_to_wordpress_actions(): void {
-
-		$event = new CampaignTargetChangedEvent( EntityId::create( 16 ) );
-
-		Actions\expectDone( 'fundrik_campaign_target_changed' )
-			->once()
-			->with( 16 );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_campaign_synchronized_event_to_wordpress_actions(): void {
-
-		$event = new CampaignSynchronizedEvent( EntityId::create( 17 ) );
-
-		Actions\expectDone( 'fundrik_campaign_synchronized' )
-			->once()
-			->with( 17 );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_campaign_deleted_event_to_wordpress_actions(): void {
-
-		$event = new CampaignDeletedEvent( EntityId::create( 13 ) );
-
-		Actions\expectDone( 'fundrik_campaign_deleted' )
-			->once()
-			->with( 13 );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_donation_created_event_to_wordpress_actions(): void {
-
-		$event = new DonationCreatedEvent( EntityId::create( '019b6bcb-2f32-4461-838f-67a1479fbdbe' ) );
-
-		Actions\expectDone( 'fundrik_donation_created' )
-			->once()
-			->with( '019b6bcb-2f32-4461-838f-67a1479fbdbe' );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_donation_succeeded_event_to_wordpress_actions(): void {
-
-		$event = new DonationSucceededEvent( EntityId::create( '019b6bcb-2f32-4461-838f-67a1479fbdbe' ) );
-
-		Actions\expectDone( 'fundrik_donation_succeeded' )
-			->once()
-			->with( '019b6bcb-2f32-4461-838f-67a1479fbdbe' );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_donation_rejected_event_to_wordpress_actions(): void {
-
-		$event = new DonationRejectedEvent( EntityId::create( '019b6bcb-2f32-4461-838f-67a1479fbdbe' ) );
-
-		Actions\expectDone( 'fundrik_donation_rejected' )
-			->once()
-			->with( '019b6bcb-2f32-4461-838f-67a1479fbdbe' );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_dispatches_donation_refunded_event_to_wordpress_actions(): void {
-
-		$event = new DonationRefundedEvent( EntityId::create( '019b6bcb-2f32-4461-838f-67a1479fbdbe' ) );
-
-		Actions\expectDone( 'fundrik_donation_refunded' )
-			->once()
-			->with( '019b6bcb-2f32-4461-838f-67a1479fbdbe' );
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_logs_warning_when_campaign_id_cannot_be_resolved(): void {
-
-		$event = new CampaignCreatedEvent(
-			EntityId::create( '2be078f7-7d75-4450-90d0-e7fd204f072e' ),
-		);
-
-		/** Warning expectation.
-		 *
-		 * @var Expectation $logger_warning_expectation
-		 */
-		$logger_warning_expectation = $this->logger->shouldReceive( 'warning' );
-
-		$logger_warning_expectation
+		$this->logger
+			->shouldReceive( 'warning' )
 			->once()
 			->with(
-				'Publishing WordPress action skipped due to invalid campaign ID.',
-				Mockery::subset(
-					[
-						'service_class' => ApplicationEventToWordPressActionBridge::class,
-						'component' => 'event_bus',
-						'layer' => 'integration',
-						'system' => 'wordpress',
-						'operation' => 'publish',
-						'outcome' => 'invalid',
-						'event_class' => CampaignCreatedEvent::class,
-						'reason' => 'campaign_id_not_int',
-					],
-				),
+				$message,
+				[
+					'service_class' => ApplicationEventToWordPressActionBridge::class,
+					'component' => 'event_bus',
+					'layer' => 'integration',
+					'system' => 'wordpress',
+					'operation' => 'publish',
+					'outcome' => 'invalid',
+					'event_class' => $event::class,
+					'reason' => $reason,
+				],
 			);
 
-		Actions\expectDone( 'fundrik_campaign_created' )->never();
-		Actions\expectDone( 'fundrik_campaign_donations_enabled' )->never();
-		Actions\expectDone( 'fundrik_campaign_donations_disabled' )->never();
-		Actions\expectDone( 'fundrik_campaign_renamed' )->never();
-		Actions\expectDone( 'fundrik_campaign_target_changed' )->never();
-		Actions\expectDone( 'fundrik_campaign_synchronized' )->never();
-		Actions\expectDone( 'fundrik_campaign_deleted' )->never();
-		Actions\expectDone( 'fundrik_donation_created' )->never();
-		Actions\expectDone( 'fundrik_donation_succeeded' )->never();
-		Actions\expectDone( 'fundrik_donation_rejected' )->never();
-		Actions\expectDone( 'fundrik_donation_refunded' )->never();
+		Actions\expectDone( $action )->never();
 
-		$this->consumer->consume( $event );
+		$this->bridge->consume( $event );
 	}
 
 	#[Test]
-	public function consume_logs_warning_when_donation_id_cannot_be_resolved(): void {
+	public function consume_ignores_unsupported_application_event(): void {
 
-		$event = new DonationSucceededEvent( EntityId::create( 11 ) );
+		$this->expect_no_campaign_actions();
+		$this->expect_no_donation_actions();
 
-		/** Warning expectation.
-		 *
-		 * @var Expectation $logger_warning_expectation
-		 */
-		$logger_warning_expectation = $this->logger->shouldReceive( 'warning' );
-
-		$logger_warning_expectation
-			->once()
-			->with(
-				'Publishing WordPress action skipped due to invalid donation ID.',
-				Mockery::subset(
-					[
-						'service_class' => ApplicationEventToWordPressActionBridge::class,
-						'component' => 'event_bus',
-						'layer' => 'integration',
-						'system' => 'wordpress',
-						'operation' => 'publish',
-						'outcome' => 'invalid',
-						'event_class' => DonationSucceededEvent::class,
-						'reason' => 'donation_id_not_uuid',
-					],
-				),
-			);
-
-		Actions\expectDone( 'fundrik_donation_created' )->never();
-		Actions\expectDone( 'fundrik_donation_succeeded' )->never();
-		Actions\expectDone( 'fundrik_donation_rejected' )->never();
-		Actions\expectDone( 'fundrik_donation_refunded' )->never();
-
-		$this->consumer->consume( $event );
-	}
-
-	#[Test]
-	public function consume_ignores_non_campaign_event(): void {
-
-		$event = new DummyApplicationEvent();
-
-		Actions\expectDone( 'fundrik_campaign_created' )->never();
-		Actions\expectDone( 'fundrik_campaign_donations_enabled' )->never();
-		Actions\expectDone( 'fundrik_campaign_donations_disabled' )->never();
-		Actions\expectDone( 'fundrik_campaign_renamed' )->never();
-		Actions\expectDone( 'fundrik_campaign_target_changed' )->never();
-		Actions\expectDone( 'fundrik_campaign_synchronized' )->never();
-		Actions\expectDone( 'fundrik_campaign_deleted' )->never();
-		Actions\expectDone( 'fundrik_donation_created' )->never();
-		Actions\expectDone( 'fundrik_donation_succeeded' )->never();
-		Actions\expectDone( 'fundrik_donation_rejected' )->never();
-		Actions\expectDone( 'fundrik_donation_refunded' )->never();
-
-		$this->consumer->consume( $event );
+		$this->bridge->consume( new DummyApplicationEvent() );
 	}
 
 	#[Test]
 	public function consume_ignores_unsupported_campaign_event(): void {
 
-		$event = new DummyCampaignApplicationEvent( EntityId::create( 18 ) );
+		$this->expect_no_campaign_actions();
 
-		Actions\expectDone( 'fundrik_campaign_created' )->never();
-		Actions\expectDone( 'fundrik_campaign_donations_enabled' )->never();
-		Actions\expectDone( 'fundrik_campaign_donations_disabled' )->never();
-		Actions\expectDone( 'fundrik_campaign_renamed' )->never();
-		Actions\expectDone( 'fundrik_campaign_target_changed' )->never();
-		Actions\expectDone( 'fundrik_campaign_synchronized' )->never();
-		Actions\expectDone( 'fundrik_campaign_deleted' )->never();
-		Actions\expectDone( 'fundrik_donation_created' )->never();
-		Actions\expectDone( 'fundrik_donation_succeeded' )->never();
-		Actions\expectDone( 'fundrik_donation_rejected' )->never();
-		Actions\expectDone( 'fundrik_donation_refunded' )->never();
+		$this->bridge->consume(
+			new DummyCampaignApplicationEvent( EntityId::create( self::CAMPAIGN_ID ) ),
+		);
+	}
 
-		$this->consumer->consume( $event );
+	#[Test]
+	public function consume_ignores_unsupported_donation_event(): void {
+
+		$this->expect_no_donation_actions();
+
+		$this->bridge->consume(
+			new DummyDonationApplicationEvent( EntityId::create( self::DONATION_ID ) ),
+		);
+	}
+
+	/**
+	 * Returns supported campaign events and their WordPress actions.
+	 *
+	 * @return iterable<string, array{ApplicationEventInterface, string}> Supported campaign event cases.
+	 */
+	public static function supported_campaign_event_cases(): iterable {
+
+		$id = EntityId::create( self::CAMPAIGN_ID );
+
+		yield 'created' => [ new CampaignCreatedEvent( $id ), 'fundrik_campaign_created' ];
+		yield 'donations enabled' => [
+			new CampaignDonationsEnabledEvent( $id ),
+			'fundrik_campaign_donations_enabled',
+		];
+		yield 'donations disabled' => [
+			new CampaignDonationsDisabledEvent( $id ),
+			'fundrik_campaign_donations_disabled',
+		];
+		yield 'renamed' => [ new CampaignRenamedEvent( $id ), 'fundrik_campaign_renamed' ];
+		yield 'target changed' => [
+			new CampaignTargetChangedEvent( $id ),
+			'fundrik_campaign_target_changed',
+		];
+		yield 'synchronized' => [
+			new CampaignSynchronizedEvent( $id ),
+			'fundrik_campaign_synchronized',
+		];
+		yield 'deleted' => [ new CampaignDeletedEvent( $id ), 'fundrik_campaign_deleted' ];
+	}
+
+	/**
+	 * Returns supported donation events and their WordPress actions.
+	 *
+	 * @return iterable<string, array{ApplicationEventInterface, string}> Supported donation event cases.
+	 */
+	public static function supported_donation_event_cases(): iterable {
+
+		$id = EntityId::create( self::DONATION_ID );
+
+		yield 'created' => [ new DonationCreatedEvent( $id ), 'fundrik_donation_created' ];
+		yield 'succeeded' => [ new DonationSucceededEvent( $id ), 'fundrik_donation_succeeded' ];
+		yield 'rejected' => [ new DonationRejectedEvent( $id ), 'fundrik_donation_rejected' ];
+		yield 'refunded' => [ new DonationRefundedEvent( $id ), 'fundrik_donation_refunded' ];
+	}
+
+	/**
+	 * Returns supported events containing an ID of the wrong domain type.
+	 *
+	 * @return iterable<string, array{ApplicationEventInterface, string, string, string}> Invalid event ID cases.
+	 */
+	public static function invalid_event_id_cases(): iterable {
+
+		yield 'campaign UUID' => [
+			new CampaignCreatedEvent( EntityId::create( self::DONATION_ID ) ),
+			'fundrik_campaign_created',
+			'Publishing WordPress action skipped due to invalid campaign ID.',
+			'campaign_id_not_int',
+		];
+
+		yield 'donation integer' => [
+			new DonationSucceededEvent( EntityId::create( self::CAMPAIGN_ID ) ),
+			'fundrik_donation_succeeded',
+			'Publishing WordPress action skipped due to invalid donation ID.',
+			'donation_id_not_uuid',
+		];
+	}
+
+	private function expect_no_campaign_actions(): void {
+
+		foreach (
+			[
+				'fundrik_campaign_created',
+				'fundrik_campaign_donations_enabled',
+				'fundrik_campaign_donations_disabled',
+				'fundrik_campaign_renamed',
+				'fundrik_campaign_target_changed',
+				'fundrik_campaign_synchronized',
+				'fundrik_campaign_deleted',
+			] as $action
+		) {
+			Actions\expectDone( $action )->never();
+		}
+	}
+
+	private function expect_no_donation_actions(): void {
+
+		foreach (
+			[
+				'fundrik_donation_created',
+				'fundrik_donation_succeeded',
+				'fundrik_donation_rejected',
+				'fundrik_donation_refunded',
+			] as $action
+		) {
+			Actions\expectDone( $action )->never();
+		}
 	}
 }

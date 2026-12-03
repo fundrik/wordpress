@@ -7,9 +7,6 @@ namespace Fundrik\WordPress\Tests\Fixtures;
 use Fundrik\Core\Components\Shared\Application\Events\ApplicationEventInterface;
 
 /**
- * Test-only application event fixture.
+ * Provides an unsupported application event for tests.
  */
-final class DummyApplicationEvent implements ApplicationEventInterface {
-
-	// phpcs:ignore SlevomatCodingStandard.Classes.EmptyLinesAroundClassBraces.IncorrectEmptyLinesBeforeClosingBrace
-}
+final class DummyApplicationEvent implements ApplicationEventInterface {}

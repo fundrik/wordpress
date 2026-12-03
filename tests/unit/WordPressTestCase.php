@@ -13,10 +13,13 @@ use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
 use Fundrik\WordPress\Integration\SyncPostToCampaign\RestCampaignSyncData;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockEditorContext;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockType;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockTypeRegistry;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\Wpdb;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpError;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpListTable;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpPost;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpPostType;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpRestRequest;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpRestResponse;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpRestServer;
@@ -47,6 +50,18 @@ abstract class WordPressTestCase extends FundrikTestCase {
 
 		if ( ! class_exists( 'WP_Block_Editor_Context', false ) ) {
 			class_alias( WpBlockEditorContext::class, 'WP_Block_Editor_Context' );
+		}
+
+		if ( ! class_exists( 'WP_Block_Type', false ) ) {
+			class_alias( WpBlockType::class, 'WP_Block_Type' );
+		}
+
+		if ( ! class_exists( 'WP_Block_Type_Registry', false ) ) {
+			class_alias( WpBlockTypeRegistry::class, 'WP_Block_Type_Registry' );
+		}
+
+		if ( ! class_exists( 'WP_Post_Type', false ) ) {
+			class_alias( WpPostType::class, 'WP_Post_Type' );
 		}
 
 		if ( ! class_exists( 'WP_REST_Request', false ) ) {

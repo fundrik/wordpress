@@ -6,26 +6,26 @@ namespace Fundrik\WordPress\Tests\Fixtures;
 
 use Fundrik\Core\Components\Campaigns\Application\Events\CampaignApplicationEventInterface;
 use Fundrik\Core\Components\Shared\Domain\EntityId;
+use Override;
 
 /**
- * Test-only application event fixture with a campaign ID payload.
+ * Provides an unsupported campaign application event for tests.
  */
 final readonly class DummyCampaignApplicationEvent implements CampaignApplicationEventInterface {
 
 	/**
-	 * Constructor.
+	 * Creates the event.
 	 *
-	 * @param EntityId $campaign_id The campaign ID payload.
+	 * @param EntityId $campaign_id Campaign ID.
 	 */
 	public function __construct(
 		private EntityId $campaign_id,
 	) {}
 
 	/**
-	 * Returns the campaign ID associated with this event.
-	 *
-	 * @return EntityId The campaign ID payload.
+	 * Returns the campaign ID.
 	 */
+	#[Override]
 	public function get_campaign_id(): EntityId {
 
 		return $this->campaign_id;
