@@ -51,7 +51,6 @@ use Fundrik\WordPress\Integration\SyncPostToCampaign\RestPreInsertCampaignSyncDa
 use Fundrik\WordPress\Integration\SyncPostToCampaign\RestPreInsertCampaignSyncDataValidator;
 use Fundrik\WordPress\Tests\Fixtures\FakeCampaignRepositoryException;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
-use Fundrik\WordPress\Tests\Fixtures\WordPress\WpPost;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpRestRequest;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpRestResponse;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpScreen;
@@ -220,7 +219,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$result = $this->rest_prepare_hook->dispatch(
 			$response,
-			$this->make_post( 11 ),
+			$this->make_post( 11, post_type: CampaignPostTypeConfig::ID ),
 			new WpRestRequest(),
 		);
 
@@ -249,7 +248,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$this->rest_prepare_hook->dispatch(
 			$response,
-			$this->make_post( 12 ),
+			$this->make_post( 12, post_type: CampaignPostTypeConfig::ID ),
 			new WpRestRequest(),
 		);
 
@@ -291,7 +290,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$result = $this->rest_prepare_hook->dispatch(
 			$response,
-			$this->make_post( 13 ),
+			$this->make_post( 13, post_type: CampaignPostTypeConfig::ID ),
 			new WpRestRequest(),
 		);
 
@@ -355,7 +354,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			->with( Mockery::type( 'string' ) );
 
 		$this->rest_after_insert_hook->dispatch(
-			$this->make_post( 21 ),
+			$this->make_post( 21, post_type: CampaignPostTypeConfig::ID ),
 			new WpRestRequest(),
 			true,
 		);
@@ -391,7 +390,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			->with( 'Failed to retrieve campaign "22".' );
 
 		$this->rest_after_insert_hook->dispatch(
-			$this->make_post( 22 ),
+			$this->make_post( 22, post_type: CampaignPostTypeConfig::ID ),
 			$this->make_after_insert_request( 3 ),
 			false,
 		);
@@ -432,7 +431,11 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			->with( 23, CampaignPostTypeConfig::META_TARGET_AMOUNT );
 
 		$this->rest_after_insert_hook->dispatch(
-			$this->make_post( 23, title: 'Saved campaign' ),
+			$this->make_post(
+				23,
+				title: 'Saved campaign',
+				post_type: CampaignPostTypeConfig::ID,
+			),
 			$this->make_after_insert_request( 1 ),
 			true,
 		);
@@ -464,7 +467,10 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			->shouldReceive( 'publish' )
 			->once();
 
-		$this->delete_post_hook->dispatch( 32, $this->make_post( 32 ) );
+		$this->delete_post_hook->dispatch(
+			32,
+			$this->make_post( 32, post_type: CampaignPostTypeConfig::ID ),
+		);
 	}
 
 	#[Test]
@@ -500,7 +506,10 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			->once()
 			->with( 'Failed to delete campaign "33".' );
 
-		$this->delete_post_hook->dispatch( 33, $this->make_post( 33 ) );
+		$this->delete_post_hook->dispatch(
+			33,
+			$this->make_post( 33, post_type: CampaignPostTypeConfig::ID ),
+		);
 	}
 
 	private function make_campaign_command_service(
@@ -567,15 +576,6 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 				'meta' => [ CampaignPostTypeConfig::ENTITY_VERSION_FIELD_NAME => $version ],
 			],
 		);
-	}
-
-	private function make_post(
-		int $id,
-		string $title = 'Campaign title',
-		string $post_type = CampaignPostTypeConfig::ID,
-	): WpPost {
-
-		return new WpPost( post_type: $post_type, id: $id, title: $title );
 	}
 
 	private function expect_default_campaign_meta( int $post_id ): void {

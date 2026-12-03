@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use stdClass;
 
 #[CoversClass( WordPressOptionsStorage::class )]
-#[UsesClass( WordPressOptionNotFoundException::class )]
+#[CoversClass( WordPressOptionNotFoundException::class )]
 final class WordPressOptionsStorageTest extends WordPressTestCase {
 
 	private const string OPTION_KEY = 'fundrik_option_key';

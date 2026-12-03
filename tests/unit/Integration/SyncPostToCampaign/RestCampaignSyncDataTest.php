@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\SyncPostToCampaign;
 
-use Fundrik\Core\Components\Shared\Domain\EntityId;
 use Fundrik\Core\Components\Shared\Domain\EntityVersion;
 use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Integration\SyncPostToCampaign\RestCampaignSyncData;
 use Fundrik\WordPress\Tests\FundrikTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( RestCampaignSyncData::class )]
+#[UsesClass( CampaignId::class )]
 final class RestCampaignSyncDataTest extends FundrikTestCase {
 
 	#[Test]
@@ -21,25 +22,22 @@ final class RestCampaignSyncDataTest extends FundrikTestCase {
 		$id = CampaignId::from_value( 10 );
 		$version = EntityVersion::create( 3 );
 
-		$dto = new RestCampaignSyncData(
+		$data = new RestCampaignSyncData(
 			id: $id,
-			title: 'Title',
+			title: 'Campaign title',
 			version: $version,
-			accepts_donations: true,
-			has_target: false,
-			target_amount: 123,
-			target_currency: 'RUB',
+			accepts_donations: false,
+			has_target: true,
+			target_amount: 12_300,
+			target_currency: 'USD',
 		);
 
-		self::assertSame( $id, $dto->id );
-		self::assertSame( 'Title', $dto->title );
-		self::assertSame( $version, $dto->version );
-		self::assertTrue( $dto->accepts_donations );
-		self::assertFalse( $dto->has_target );
-		self::assertSame( 123, $dto->target_amount );
-		self::assertSame( 'RUB', $dto->target_currency );
-		self::assertEquals( EntityId::create( 10 ), $dto->id->to_entity_id() );
+		self::assertSame( $id, $data->id );
+		self::assertSame( 'Campaign title', $data->title );
+		self::assertSame( $version, $data->version );
+		self::assertFalse( $data->accepts_donations );
+		self::assertTrue( $data->has_target );
+		self::assertSame( 12_300, $data->target_amount );
+		self::assertSame( 'USD', $data->target_currency );
 	}
 }
-
-

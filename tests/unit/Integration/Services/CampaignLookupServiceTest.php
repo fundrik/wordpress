@@ -20,7 +20,6 @@ use Fundrik\WordPress\Integration\PostTypes\Configs\CampaignPostTypeConfig;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
 use Fundrik\WordPress\Integration\Services\CampaignLookupService;
 use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntimeInterface;
-use Fundrik\WordPress\Tests\Fixtures\WordPress\WpPost;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Mockery;
 use Mockery\MockInterface;
@@ -178,7 +177,12 @@ final class CampaignLookupServiceTest extends WordPressTestCase {
 		$this->wp_runtime
 			->shouldReceive( 'get_current_post' )
 			->once()
-			->andReturn( $this->make_post( self::CAMPAIGN_ID, CampaignPostTypeConfig::ID ) );
+			->andReturn(
+				$this->make_post(
+					id: self::CAMPAIGN_ID,
+					post_type: CampaignPostTypeConfig::ID,
+				),
+			);
 
 		$this->expect_campaign_read( self::CAMPAIGN_ID, $this->make_core_campaign_read_model() );
 		Filters\expectApplied( 'fundrik_get_campaign' )
@@ -208,7 +212,7 @@ final class CampaignLookupServiceTest extends WordPressTestCase {
 		$this->wp_runtime
 			->shouldReceive( 'get_current_post' )
 			->once()
-			->andReturn( $this->make_post( self::CAMPAIGN_ID, 'post' ) );
+			->andReturn( $this->make_post( id: self::CAMPAIGN_ID ) );
 
 		self::assertNull( $this->service->get() );
 	}
@@ -224,7 +228,12 @@ final class CampaignLookupServiceTest extends WordPressTestCase {
 			$this->wp_runtime
 				->shouldReceive( 'get_current_post' )
 				->once()
-				->andReturn( $this->make_post( 0, CampaignPostTypeConfig::ID ) );
+				->andReturn(
+					$this->make_post(
+						id: 0,
+						post_type: CampaignPostTypeConfig::ID,
+					),
+				);
 		}
 
 		$this->logger
@@ -276,11 +285,6 @@ final class CampaignLookupServiceTest extends WordPressTestCase {
 			);
 
 		self::assertNull( $this->service->get( self::CAMPAIGN_ID ) );
-	}
-
-	private function make_post( int $id, string $post_type ): WpPost {
-
-		return new WpPost( post_type: $post_type, id: $id );
 	}
 
 	private function set_wordpress_campaign_data( string|false $permalink, int|false $featured_image_id, ): void {

@@ -7,8 +7,11 @@ namespace Fundrik\WordPress\Tests;
 use Brain\Monkey;
 use DateTimeImmutable;
 use DateTimeZone;
+use Fundrik\Core\Components\Shared\Domain\EntityVersion;
 use Fundrik\Core\Components\Shared\Domain\UtcDateTime;
+use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
+use Fundrik\WordPress\Integration\SyncPostToCampaign\RestCampaignSyncData;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockEditorContext;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\Wpdb;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpError;
@@ -115,10 +118,7 @@ abstract class WordPressTestCase extends FundrikTestCase {
 	/**
 	 * Uses deterministic WordPress date and time formats in UTC.
 	 */
-	protected function stub_wp_date(
-		string $date_format = 'Y-m-d',
-		string $time_format = 'H:i:s',
-	): void {
+	protected function stub_wp_date( string $date_format = 'Y-m-d', string $time_format = 'H:i:s', ): void {
 
 		Monkey\Functions\when( 'get_option' )->alias(
 			static fn ( string $option ): string|false => match ( $option ) {
@@ -129,6 +129,43 @@ abstract class WordPressTestCase extends FundrikTestCase {
 		);
 		Monkey\Functions\when( 'wp_date' )->alias(
 			static fn ( string $format, int $timestamp ): string => gmdate( $format, $timestamp ),
+		);
+	}
+
+	/**
+	 * Returns a WordPress post with optional field overrides.
+	 */
+	protected function make_post(
+		int|string $id = 1,
+		string $title = 'Post title',
+		string $post_type = 'post',
+		string $status = 'publish',
+	): WpPost {
+
+		return new WpPost( post_type: $post_type, id: $id, title: $title, status: $status );
+	}
+
+	/**
+	 * Returns valid REST campaign synchronization data with optional field overrides.
+	 */
+	protected function make_rest_campaign_sync_data(
+		int $id = 10,
+		string $title = 'Campaign title',
+		int $version = 3,
+		bool $accepts_donations = true,
+		bool $has_target = false,
+		?int $target_amount = null,
+		string $target_currency = 'RUB',
+	): RestCampaignSyncData {
+
+		return new RestCampaignSyncData(
+			id: CampaignId::from_value( $id ),
+			title: $title,
+			version: EntityVersion::create( $version ),
+			accepts_donations: $accepts_donations,
+			has_target: $has_target,
+			target_amount: $target_amount,
+			target_currency: $target_currency,
 		);
 	}
 

@@ -325,6 +325,22 @@ final class WpdbDatabaseTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function get_all_by_ids_returns_empty_array_when_wpdb_does_not_return_rows(): void {
+
+		$this->expect_prepared_query(
+			'SELECT * FROM %i WHERE id IN (%d)',
+			[ 'wp_campaigns', 7 ],
+		);
+		$this->wpdb
+			->shouldReceive( 'get_results' )
+			->once()
+			->with( 'prepared_query', ARRAY_A )
+			->andReturn( null );
+
+		self::assertSame( [], $this->database->get_all_by_ids( 'campaigns', 7 ) );
+	}
+
+	#[Test]
 	public function get_all_by_ids_returns_empty_array_without_query_when_no_ids_are_given(): void {
 
 		$this->wpdb->shouldNotReceive( 'prepare' );

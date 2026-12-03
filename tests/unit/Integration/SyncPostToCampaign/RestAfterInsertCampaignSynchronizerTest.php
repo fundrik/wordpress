@@ -8,265 +8,279 @@ use Brain\Monkey\Functions;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Campaigns\Application\Services\CampaignCommandService;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\ChangeCampaignTarget\ChangeCampaignTargetHandler;
-use Fundrik\Core\Components\Campaigns\Application\UseCases\DisableCampaignDonations\DisableCampaignDonationsHandler;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\CreateCampaign\CreateCampaignException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\CreateCampaign\CreateCampaignHandler;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\DeleteCampaign\DeleteCampaignHandler;
-use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdHandler;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\DisableCampaignDonations\DisableCampaignDonationsHandler;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\EnableCampaignDonations\EnableCampaignDonationsHandler;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdException;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdHandler;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\RenameCampaign\RenameCampaignHandler;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\SyncCampaignFromSnapshot\SyncCampaignFromSnapshotException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\SyncCampaignFromSnapshot\SyncCampaignFromSnapshotHandler;
 use Fundrik\Core\Components\Campaigns\Domain\Campaign;
 use Fundrik\Core\Components\Campaigns\Domain\CampaignFactory;
 use Fundrik\Core\Components\Donations\Application\Ports\DonationRepository\DonationRepositoryPort;
 use Fundrik\Core\Components\Shared\Application\Ports\EventBus\ApplicationEventBusPort;
-use Fundrik\Core\Components\Shared\Domain\EntityId;
-use Fundrik\Core\Components\Shared\Domain\EntityVersion;
 use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Integration\PostTypes\Configs\CampaignPostTypeConfig;
 use Fundrik\WordPress\Integration\SyncPostToCampaign\RestAfterInsertCampaignSynchronizer;
 use Fundrik\WordPress\Integration\SyncPostToCampaign\RestCampaignSyncData;
-use Fundrik\WordPress\Tests\MockeryTestCase;
+use Fundrik\WordPress\Tests\Fixtures\FakeCampaignRepositoryException;
+use Fundrik\WordPress\Tests\WordPressTestCase;
 use Mockery;
 use Mockery\MockInterface;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( RestAfterInsertCampaignSynchronizer::class )]
+#[UsesClass( CampaignId::class )]
+#[UsesClass( CampaignPostTypeConfig::class )]
 #[UsesClass( RestCampaignSyncData::class )]
-final class RestAfterInsertCampaignSynchronizerTest extends MockeryTestCase {
+final class RestAfterInsertCampaignSynchronizerTest extends WordPressTestCase {
 
-	private CampaignFactory $campaign_factory;
 	private CampaignRepositoryPort&MockInterface $campaign_repository;
 	private DonationRepositoryPort&MockInterface $donation_repository;
 	private ApplicationEventBusPort&MockInterface $event_bus;
-	private FindCampaignByIdHandler $find_campaign_by_id;
-
 	private RestAfterInsertCampaignSynchronizer $synchronizer;
 
+	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
 
-		$this->campaign_factory = new CampaignFactory();
 		$this->campaign_repository = Mockery::mock( CampaignRepositoryPort::class );
 		$this->donation_repository = Mockery::mock( DonationRepositoryPort::class );
 		$this->event_bus = Mockery::mock( ApplicationEventBusPort::class );
-		$this->find_campaign_by_id = new FindCampaignByIdHandler( $this->campaign_repository );
-
 		$this->synchronizer = new RestAfterInsertCampaignSynchronizer(
-			self::new_campaign_command_service(
+			self::make_campaign_command_service(
 				$this->campaign_repository,
 				$this->donation_repository,
 				$this->event_bus,
 			),
-			$this->find_campaign_by_id,
+			new FindCampaignByIdHandler( $this->campaign_repository ),
 		);
 	}
 
 	#[Test]
-	public function sync_creates_campaign_when_post_is_being_created(): void {
+	public function sync_creates_campaign_from_snapshot_when_campaign_does_not_exist(): void {
 
-		$data = new RestCampaignSyncData(
-			id: CampaignId::from_value( 10 ),
-			title: 'Title',
-			version: EntityVersion::create( 999 ),
-			accepts_donations: true,
-			has_target: false,
-			target_amount: null,
+		$data = $this->make_rest_campaign_sync_data(
+			id: 10,
+			title: 'Created campaign',
+			version: 9,
+			accepts_donations: false,
+			has_target: true,
+			target_amount: 1_500,
 			target_currency: 'USD',
 		);
 
 		$this->campaign_repository
 			->shouldReceive( 'find_by_id' )
 			->once()
-			->with( Mockery::type( EntityId::class ) )
+			->with( $data->id->to_entity_id() )
 			->andReturn( null );
-		$this->campaign_repository->shouldNotReceive( 'update' );
-		Functions\expect( 'delete_post_meta' )
-			->once()
-			->with( 10, CampaignPostTypeConfig::META_TARGET_AMOUNT );
 
+		$created = null;
 		$this->campaign_repository
 			->shouldReceive( 'insert' )
 			->once()
-			->with(
-				Mockery::on(
-					static fn ( Campaign $campaign ): bool => $campaign->get_id()->get_value() === 10
-						&& $campaign->get_version()->get_value() === 1
-						&& $campaign->get_title() === 'Title'
-						&& $campaign->accepts_donations()
-						&& ! $campaign->has_target()
-						&& $campaign->get_target()->get_currency()->get_code() === 'USD',
-				),
-			)
+			->with( Mockery::capture( $created ) )
 			->andReturnUsing( static fn ( Campaign $campaign ): Campaign => $campaign );
 
 		$this->event_bus->shouldReceive( 'publish' )->once();
-
-		$this->synchronizer->sync( $data );
-	}
-
-	#[Test]
-	public function sync_updates_campaign_from_snapshot_when_post_is_being_updated(): void {
-
-		$data = new RestCampaignSyncData(
-			id: CampaignId::from_value( 15 ),
-			title: 'Updated title',
-			version: EntityVersion::create( 7 ),
-			accepts_donations: false,
-			has_target: true,
-			target_amount: 1_500,
-			target_currency: 'EUR',
-		);
-
-		$persisted = $this->campaign_factory->create_from_primitives(
-			id: 15,
-			version: 6,
-			title: 'Persisted title',
-			accepts_donations: true,
-			currency_code: 'EUR',
-			target_amount: null,
-		);
-
-		$this->campaign_repository
-		$this->campaign_repository->shouldNotReceive( 'insert' );
 		Functions\expect( 'delete_post_meta' )->never();
 
-		$this->campaign_repository
-			->shouldReceive( 'find_by_id' )
-			->once()
-			->with( Mockery::type( EntityId::class ) )
-			->andReturn( $persisted );
-
-		$this->campaign_repository
-			->shouldReceive( 'update' )
-			->once()
-			->with(
-				Mockery::on(
-					static fn ( Campaign $campaign ): bool => $campaign->get_id()->get_value() === 15
-						&& $campaign->get_version()->get_value() === 7
-						&& $campaign->get_title() === 'Updated title'
-						&& ! $campaign->accepts_donations()
-						&& $campaign->has_target()
-						&& $campaign->get_target()->get_amount()?->get_value() === 1_500
-						&& $campaign->get_target()->get_currency()->get_code() === 'EUR',
-				),
-			)
-			->andReturnUsing( static fn ( Campaign $campaign ): Campaign => $campaign );
-
-		$this->event_bus->shouldReceive( 'publish' )->once();
-
 		$this->synchronizer->sync( $data );
+
+		self::assertInstanceOf( Campaign::class, $created );
+		self::assertSame(
+			[
+				'id' => 10,
+				'version' => 1,
+				'title' => 'Created campaign',
+				'accepts_donations' => false,
+				'target_currency' => 'USD',
+				'target_amount' => 1_500,
+			],
+			self::campaign_values( $created ),
+		);
 	}
 
 	#[Test]
-	public function sync_updates_campaign_and_clears_target_amount_meta_when_target_is_disabled(): void {
+	public function sync_updates_campaign_from_snapshot_when_campaign_exists(): void {
 
-		$data = new RestCampaignSyncData(
-			id: CampaignId::from_value( 15 ),
-			title: 'Updated title',
-			version: EntityVersion::create( 7 ),
+		$data = $this->make_rest_campaign_sync_data(
+			id: 15,
+			title: 'Updated campaign',
+			version: 7,
 			accepts_donations: false,
-			has_target: false,
-			target_amount: null,
+			has_target: true,
+			target_amount: 2_500,
 			target_currency: 'EUR',
 		);
-
-		$persisted = $this->campaign_factory->create_from_primitives(
+		$persisted = $this->make_campaign(
 			id: 15,
 			version: 6,
-			title: 'Persisted title',
+			title: 'Persisted campaign',
 			accepts_donations: true,
 			currency_code: 'EUR',
-			target_amount: 1_500,
+			target_amount: null,
 		);
 
 		$this->campaign_repository
 			->shouldReceive( 'find_by_id' )
-			->once()
-			->with( Mockery::type( EntityId::class ) )
-			->andReturn( $persisted );
-		$this->campaign_repository->shouldNotReceive( 'insert' );
-
-		$this->campaign_repository
-			->shouldReceive( 'find_by_id' )
-			->once()
-			->with( Mockery::type( EntityId::class ) )
+			->twice()
+			->with( $data->id->to_entity_id() )
 			->andReturn( $persisted );
 
+		$updated = null;
 		$this->campaign_repository
 			->shouldReceive( 'update' )
 			->once()
-			->with(
-				Mockery::on(
-					static fn ( Campaign $campaign ): bool => $campaign->get_id()->get_value() === 15
-						&& $campaign->get_version()->get_value() === 7
-						&& $campaign->get_title() === 'Updated title'
-						&& ! $campaign->accepts_donations()
-						&& ! $campaign->has_target()
-						&& $campaign->get_target()->get_amount() === null
-						&& $campaign->get_target()->get_currency()->get_code() === 'EUR',
-				),
-			)
+			->with( Mockery::capture( $updated ) )
 			->andReturnUsing( static fn ( Campaign $campaign ): Campaign => $campaign );
+
+		$this->event_bus->shouldReceive( 'publish' )->once();
+		Functions\expect( 'delete_post_meta' )->never();
+
+		$this->synchronizer->sync( $data );
+
+		self::assertInstanceOf( Campaign::class, $updated );
+		self::assertSame(
+			[
+				'id' => 15,
+				'version' => 7,
+				'title' => 'Updated campaign',
+				'accepts_donations' => false,
+				'target_currency' => 'EUR',
+				'target_amount' => 2_500,
+			],
+			self::campaign_values( $updated ),
+		);
+	}
+
+	#[Test]
+	public function sync_clears_target_amount_meta_when_target_is_disabled(): void {
+
+		$data = $this->make_rest_campaign_sync_data( id: 20, version: 4, has_target: false, target_amount: null );
+		$persisted = $this->make_campaign(
+			id: 20,
+			version: 4,
+			title: 'Campaign title',
+			accepts_donations: true,
+			currency_code: 'RUB',
+			target_amount: null,
+		);
+
+		$this->campaign_repository
+			->shouldReceive( 'find_by_id' )
+			->twice()
+			->with( $data->id->to_entity_id() )
+			->andReturn( $persisted );
 
 		Functions\expect( 'delete_post_meta' )
 			->once()
-			->with( 15, CampaignPostTypeConfig::META_TARGET_AMOUNT );
-
-		$this->event_bus->shouldReceive( 'publish' )->once();
+			->with( 20, CampaignPostTypeConfig::META_TARGET_AMOUNT );
 
 		$this->synchronizer->sync( $data );
 	}
 
 	#[Test]
-	public function sync_creates_campaign_when_snapshot_campaign_is_missing(): void {
+	public function sync_propagates_campaign_lookup_failure_without_clearing_meta(): void {
 
-		$data = new RestCampaignSyncData(
-			id: CampaignId::from_value( 15 ),
-			title: 'Created from snapshot',
-			version: EntityVersion::create( 7 ),
-			accepts_donations: false,
-			has_target: false,
-			target_amount: null,
-			target_currency: 'EUR',
-		);
+		$data = $this->make_rest_campaign_sync_data( id: 30 );
 
 		$this->campaign_repository
 			->shouldReceive( 'find_by_id' )
 			->once()
-			->with( Mockery::type( EntityId::class ) )
-			->andReturn( null );
-		$this->campaign_repository->shouldNotReceive( 'update' );
+			->with( $data->id->to_entity_id() )
+			->andThrow( new FakeCampaignRepositoryException( 'Database failed.' ) );
 
+		Functions\expect( 'delete_post_meta' )->never();
+
+		$this->expectException( FindCampaignByIdException::class );
+		$this->expectExceptionMessage( 'Failed to retrieve campaign "30".' );
+
+		$this->synchronizer->sync( $data );
+	}
+
+	#[Test]
+	public function sync_propagates_creation_failure_without_clearing_meta(): void {
+
+		$data = $this->make_rest_campaign_sync_data( id: 31 );
+
+		$this->campaign_repository
+			->shouldReceive( 'find_by_id' )
+			->once()
+			->with( $data->id->to_entity_id() )
+			->andReturn( null );
 		$this->campaign_repository
 			->shouldReceive( 'insert' )
 			->once()
-			->with(
-				Mockery::on(
-					static fn ( Campaign $campaign ): bool => $campaign->get_id()->get_value() === 15
-						&& $campaign->get_version()->get_value() === 1
-						&& $campaign->get_title() === 'Created from snapshot'
-						&& ! $campaign->accepts_donations()
-						&& ! $campaign->has_target()
-						&& $campaign->get_target()->get_amount() === null
-						&& $campaign->get_target()->get_currency()->get_code() === 'EUR',
-				),
-			)
-			->andReturnUsing( static fn ( Campaign $campaign ): Campaign => $campaign );
+			->with( Mockery::type( Campaign::class ) )
+			->andThrow( new FakeCampaignRepositoryException( 'Database failed.' ) );
 
-		Functions\expect( 'delete_post_meta' )
-			->once()
-			->with( 15, CampaignPostTypeConfig::META_TARGET_AMOUNT );
+		Functions\expect( 'delete_post_meta' )->never();
 
-		$this->event_bus->shouldReceive( 'publish' )->once();
+		$this->expectException( CreateCampaignException::class );
+		$this->expectExceptionMessage( 'Failed to create campaign "31".' );
 
 		$this->synchronizer->sync( $data );
 	}
 
 	#[Test]
-	private static function new_campaign_command_service(
+	public function sync_propagates_synchronization_failure_without_clearing_meta(): void {
+
+		$data = $this->make_rest_campaign_sync_data( id: 32, title: 'Updated campaign', version: 5 );
+		$persisted = $this->make_campaign(
+			id: 32,
+			version: 4,
+			title: 'Persisted campaign',
+			accepts_donations: true,
+			currency_code: 'RUB',
+			target_amount: null,
+		);
+
+		$this->campaign_repository
+			->shouldReceive( 'find_by_id' )
+			->twice()
+			->with( $data->id->to_entity_id() )
+			->andReturn( $persisted );
+		$this->campaign_repository
+			->shouldReceive( 'update' )
+			->once()
+			->with( Mockery::type( Campaign::class ) )
+			->andThrow( new FakeCampaignRepositoryException( 'Database failed.' ) );
+
+		Functions\expect( 'delete_post_meta' )->never();
+
+		$this->expectException( SyncCampaignFromSnapshotException::class );
+		$this->expectExceptionMessage( 'Failed to sync campaign "32".' );
+
+		$this->synchronizer->sync( $data );
+	}
+
+	/**
+	 * Returns campaign values as a comparable scalar snapshot.
+	 *
+	 * @return array<string, bool|int|string|null> Campaign values.
+	 */
+	private static function campaign_values( Campaign $campaign ): array {
+
+		return [
+			'id' => $campaign->get_id()->get_value(),
+			'version' => $campaign->get_version()->get_value(),
+			'title' => $campaign->get_title(),
+			'accepts_donations' => $campaign->accepts_donations(),
+			'target_currency' => $campaign->get_target()->get_currency()->get_code(),
+			'target_amount' => $campaign->get_target()->get_amount()?->get_value(),
+		];
+	}
+
+	private static function make_campaign_command_service(
 		CampaignRepositoryPort $campaign_repository,
 		DonationRepositoryPort $donation_repository,
 		ApplicationEventBusPort $event_bus,
@@ -284,5 +298,3 @@ final class RestAfterInsertCampaignSynchronizerTest extends MockeryTestCase {
 		);
 	}
 }
-
-
