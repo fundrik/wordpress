@@ -8,33 +8,19 @@ use Fundrik\WordPress\Kernel\Container\RuntimeContainer;
 use Fundrik\WordPress\Tests\FundrikTestCase;
 use Illuminate\Container\Container as LaravelContainer;
 use LogicException;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 
 #[CoversClass( RuntimeContainer::class )]
 final class RuntimeContainerTest extends FundrikTestCase {
 
-	protected function setUp(): void {
-
-		parent::setUp();
-
-		RuntimeContainer::reset();
-	}
-
+	#[Override]
 	protected function tearDown(): void {
 
 		RuntimeContainer::reset();
 
 		parent::tearDown();
-	}
-
-	#[Test]
-	public function get_throws_when_container_is_unavailable(): void {
-
-		$this->expectException( LogicException::class );
-		$this->expectExceptionMessage( 'Fundrik runtime container is not available.' );
-
-		RuntimeContainer::get();
 	}
 
 	#[Test]
@@ -44,7 +30,16 @@ final class RuntimeContainerTest extends FundrikTestCase {
 
 		RuntimeContainer::set( $container );
 
-		$this->assertSame( $container, RuntimeContainer::get() );
+		self::assertSame( $container, RuntimeContainer::get() );
+	}
+
+	#[Test]
+	public function get_throws_when_container_is_unavailable(): void {
+
+		$this->expectException( LogicException::class );
+		$this->expectExceptionMessage( 'Fundrik runtime container is not available.' );
+
+		RuntimeContainer::get();
 	}
 
 	#[Test]

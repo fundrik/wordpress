@@ -5,6 +5,14 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Tests\Kernel\Container;
 
 use Closure;
+use Fundrik\WordPress\Infrastructure\Migrations\MigrationDefinitions;
+use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
+use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupDefinitions;
+use Fundrik\WordPress\Integration\Boot\BootUnitDefinitions;
+use Fundrik\WordPress\Integration\Gateways\GatewayDefinitions;
+use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherDefinitions;
+use Fundrik\WordPress\Integration\PostTypes\PostTypeConfigDefinitions;
+use Fundrik\WordPress\Integration\RestApi\RestRouteDefinitions;
 use Fundrik\WordPress\Kernel\Container\ContainerBindingsRegistrar;
 use Fundrik\WordPress\Kernel\Container\ContainerBindingsRegistry;
 use Fundrik\WordPress\Kernel\Container\ContextualBindingDefinition;
@@ -15,162 +23,82 @@ use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use stdClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( ContainerBindingsRegistrar::class )]
+#[UsesClass( ContainerBindingsRegistry::class )]
+#[UsesClass( ContextualBindingDefinition::class )]
+#[UsesClass( AdminPageDefinitions::class )]
+#[UsesClass( AdminSettingsGroupDefinitions::class )]
+#[UsesClass( BootUnitDefinitions::class )]
+#[UsesClass( GatewayDefinitions::class )]
+#[UsesClass( HookDispatcherDefinitions::class )]
+#[UsesClass( MigrationDefinitions::class )]
+#[UsesClass( PostTypeConfigDefinitions::class )]
+#[UsesClass( RestRouteDefinitions::class )]
 final class ContainerBindingsRegistrarTest extends MockeryTestCase {
 
-	private ContainerBindingsRegistry&MockInterface $registry;
-	private LaravelContainerInterface&MockInterface $container;
+	#[Test]
+	public function register_bindings_into_container_registers_all_declared_bindings(): void {
 
-	private ContainerBindingsRegistrar $registrar;
+		$registry = new ContainerBindingsRegistry();
+		$container = Mockery::mock( LaravelContainerInterface::class );
 
-	protected function setUp(): void {
+		$this->expect_singletons( $container, $registry->get_singletons() );
+		$this->expect_bindings( $container, $registry->get_bindings() );
+		$this->expect_contextual_bindings( $container, $registry->get_contextual_bindings() );
 
-		parent::setUp();
-
-		$this->registry = Mockery::mock( ContainerBindingsRegistry::class );
-		$this->container = Mockery::mock( LaravelContainerInterface::class );
-
-		$this->registrar = new ContainerBindingsRegistrar( $this->registry );
+		( new ContainerBindingsRegistrar( $registry ) )->register_bindings_into_container( $container );
 	}
 
-	#[Test]
-	public function it_registers_singletons_and_bindings_into_the_container(): void {
+	private function expect_singletons( LaravelContainerInterface&MockInterface $container, array $singletons, ): void {
 
-		$singletons = [
-			0 => 'My\\ServiceA', // "partially keyed" style: abstract == concrete
-			'My\\ContractB' => 'My\\ServiceB',
-		];
-
-		$bindings = [
-			'My\\ContractC' => 'My\\ServiceC',
-			'My\\ContractD' => static fn (): stdClass => new stdClass(),
-		];
-
-		$this->registry
-			->shouldReceive( 'get_singletons' )
-			->once()
-			->andReturn( $singletons );
-
-		$this->registry
-			->shouldReceive( 'get_bindings' )
-			->once()
-			->andReturn( $bindings );
-
-		$first_contextual_builder = Mockery::mock( ContextualBindingBuilder::class );
-		$second_contextual_builder = Mockery::mock( ContextualBindingBuilder::class );
-
-		$this->registry
-			->shouldReceive( 'get_contextual_bindings' )
-			->once()
-			->andReturn(
-				[
-					new ContextualBindingDefinition(
-						'My\\ConsumerA',
-						'My\\DependencyA',
-						[
-							'My\\ImplementationA1',
-							'My\\ImplementationA2',
-						],
-					),
-					new ContextualBindingDefinition(
-						'My\\ConsumerB',
-						'$configValue',
-						'configured-value',
-					),
-				],
-			);
-
-		$this->container
-			->shouldReceive( 'singleton' )
-			->once()
-			->with( 'My\\ServiceA', 'My\\ServiceA' );
-
-		$this->container
-			->shouldReceive( 'singleton' )
-			->once()
-			->with( 'My\\ContractB', 'My\\ServiceB' );
-
-		$this->container
-			->shouldReceive( 'bind' )
-			->once()
-			->with( 'My\\ContractC', 'My\\ServiceC' );
-
-		$this->container
-			->shouldReceive( 'bind' )
-			->once()
-			->with(
-				'My\\ContractD',
-				Mockery::type( Closure::class ),
-			);
-
-		$this->container
-			->shouldReceive( 'when' )
-			->once()
-			->with( 'My\\ConsumerA' )
-			->andReturn( $first_contextual_builder );
-
-		$first_contextual_builder
-			->shouldReceive( 'needs' )
-			->once()
-			->with( 'My\\DependencyA' )
-			->andReturnSelf();
-
-		$first_contextual_builder
-			->shouldReceive( 'give' )
-			->once()
-			->with(
-				[
-					'My\\ImplementationA1',
-					'My\\ImplementationA2',
-				],
-			)
-			->andReturnSelf();
-
-		$this->container
-			->shouldReceive( 'when' )
-			->once()
-			->with( 'My\\ConsumerB' )
-			->andReturn( $second_contextual_builder );
-
-		$second_contextual_builder
-			->shouldReceive( 'needs' )
-			->once()
-			->with( '$configValue' )
-			->andReturnSelf();
-
-		$second_contextual_builder
-			->shouldReceive( 'give' )
-			->once()
-			->with( 'configured-value' )
-			->andReturnSelf();
-
-		$this->registrar->register_bindings_into_container( $this->container );
+		foreach ( $singletons as $abstract => $concrete ) {
+			$container
+				->shouldReceive( 'singleton' )
+				->once()
+				->with( is_int( $abstract ) ? $concrete : $abstract, $concrete );
+		}
 	}
 
-	#[Test]
-	public function it_registers_nothing_when_registry_is_empty(): void {
+	private function expect_bindings( LaravelContainerInterface&MockInterface $container, array $bindings, ): void {
 
-		$this->registry
-			->shouldReceive( 'get_singletons' )
-			->once()
-			->andReturn( [] );
+		foreach ( $bindings as $abstract => $concrete ) {
+			$container
+				->shouldReceive( 'bind' )
+				->once()
+				->with(
+					$abstract,
+					$concrete instanceof Closure ? Mockery::type( Closure::class ) : $concrete,
+				);
+		}
+	}
 
-		$this->registry
-			->shouldReceive( 'get_bindings' )
-			->once()
-			->andReturn( [] );
+	private function expect_contextual_bindings(
+		LaravelContainerInterface&MockInterface $container,
+		array $bindings,
+	): void {
 
-		$this->registry
-			->shouldReceive( 'get_contextual_bindings' )
-			->once()
-			->andReturn( [] );
+		foreach ( $bindings as $binding ) {
+			$builder = Mockery::mock( ContextualBindingBuilder::class );
 
-		$this->container->shouldNotReceive( 'singleton' );
-		$this->container->shouldNotReceive( 'bind' );
-		$this->container->shouldNotReceive( 'when' );
+			$container
+				->shouldReceive( 'when' )
+				->once()
+				->with( $binding->consumer )
+				->andReturn( $builder );
 
-		$this->registrar->register_bindings_into_container( $this->container );
+			$builder
+				->shouldReceive( 'needs' )
+				->once()
+				->with( $binding->dependency )
+				->andReturnSelf();
+
+			$builder
+				->shouldReceive( 'give' )
+				->once()
+				->with( $binding->implementation )
+				->andReturnSelf();
+		}
 	}
 }

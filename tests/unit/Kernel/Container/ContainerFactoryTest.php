@@ -14,31 +14,12 @@ use PHPUnit\Framework\Attributes\Test;
 #[CoversClass( ContainerFactory::class )]
 final class ContainerFactoryTest extends FundrikTestCase {
 
-	private ContainerFactory $factory;
-
-	protected function setUp(): void {
-
-		parent::setUp();
-
-		$this->factory = new ContainerFactory();
-	}
-
 	#[Test]
-	public function create_returns_laravel_container_instance(): void {
+	public function create_returns_laravel_container_bound_to_its_interface(): void {
 
-		$container = $this->factory->create();
+		$container = ( new ContainerFactory() )->create();
 
-		$this->assertInstanceOf( LaravelContainerInterface::class, $container );
-		$this->assertInstanceOf( LaravelContainer::class, $container );
-	}
-
-	#[Test]
-	public function create_binds_laravel_container_interface_to_the_same_instance(): void {
-
-		$container = $this->factory->create();
-
-		$resolved = $container->make( LaravelContainerInterface::class );
-
-		$this->assertSame( $container, $resolved );
+		self::assertInstanceOf( LaravelContainer::class, $container );
+		self::assertSame( $container, $container->make( LaravelContainerInterface::class ) );
 	}
 }

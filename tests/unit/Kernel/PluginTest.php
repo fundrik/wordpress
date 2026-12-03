@@ -11,6 +11,7 @@ use Fundrik\WordPress\Kernel\Ports\MigrationRunnerPort;
 use Fundrik\WordPress\Tests\MockeryTestCase;
 use Mockery;
 use Mockery\MockInterface;
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
@@ -24,6 +25,7 @@ final class PluginTest extends MockeryTestCase {
 
 	private Plugin $plugin;
 
+	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
@@ -40,43 +42,43 @@ final class PluginTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function it_runs_migrations_and_then_boots_wordpress_integration_in_order(): void {
+	public function run_runs_migrations_before_registering_dispatchers_and_booting_units(): void {
 
 		$this->migration_runner
 			->shouldReceive( 'migrate' )
 			->once()
+			->globally()
 			->ordered();
 
 		$this->hook_dispatcher_registrar
 			->shouldReceive( 'register_all' )
 			->once()
+			->globally()
 			->ordered();
 
 		$this->boot_unit_runner
 			->shouldReceive( 'boot_all' )
 			->once()
+			->globally()
 			->ordered();
 
 		$this->plugin->run();
-
-		$this->addToAssertionCount( 1 );
 	}
 
 	#[Test]
-	public function it_does_not_boot_wordpress_integration_when_migration_fails(): void {
+	public function run_does_not_boot_wordpress_integration_when_migration_fails(): void {
 
-		$e = new RuntimeException( 'boom' );
+		$exception = new RuntimeException( 'Migration failed.' );
 
 		$this->migration_runner
 			->shouldReceive( 'migrate' )
 			->once()
-			->andThrow( $e );
+			->andThrow( $exception );
 
 		$this->hook_dispatcher_registrar->shouldNotReceive( 'register_all' );
 		$this->boot_unit_runner->shouldNotReceive( 'boot_all' );
 
-		$this->expectException( RuntimeException::class );
-		$this->expectExceptionMessage( 'boom' );
+		$this->expectExceptionObject( $exception );
 
 		$this->plugin->run();
 	}
