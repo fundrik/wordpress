@@ -4,22 +4,26 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\Gateways;
 
+use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayCheckoutRequest;
+use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayCheckoutResult;
+use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayPort;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
+use Override;
 use UnexpectedValueException;
 
 /**
- * Resolves the active gateway from configured gateway instances.
+ * Provides donation checkout through the currently active gateway.
  *
  * @since 1.0.0
  *
  * @internal
  */
-final readonly class GatewayResolver {
+final readonly class ActiveGateway implements DonationGatewayPort {
 
 	/**
-	 * Gateway instances.
+	 * Configured gateway instances.
 	 *
 	 * @var array<GatewayInterface>
 	 */
@@ -30,9 +34,9 @@ final readonly class GatewayResolver {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param AdminSettingsReader $admin_settings_reader Provides registered admin settings values.
-	 * @param OptionReader $option_reader Provides typed helpers for WordPress options.
-	 * @param GatewayInterface ...$gateways Gateway instances.
+	 * @param AdminSettingsReader $admin_settings_reader Reads the selected gateway setting.
+	 * @param OptionReader $option_reader Reads gateway enabled options.
+	 * @param GatewayInterface ...$gateways Configured gateway instances.
 	 */
 	public function __construct(
 		private AdminSettingsReader $admin_settings_reader,
@@ -44,6 +48,42 @@ final readonly class GatewayResolver {
 	}
 
 	/**
+	 * Creates checkout through the active gateway.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param DonationGatewayCheckoutRequest $request Normalized checkout input.
+	 *
+	 * @return DonationGatewayCheckoutResult Normalized checkout output.
+	 *
+	 * @throws GatewayResolutionException When no configured gateway is available.
+	 */
+	#[Override]
+	public function create_checkout( DonationGatewayCheckoutRequest $request ): DonationGatewayCheckoutResult {
+
+		return $this->resolve_active_gateway()
+			->create_checkout( $request );
+	}
+
+	/**
+	 * Checks whether an active gateway is available.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool True when an active gateway is available.
+	 */
+	public function has_active_gateway(): bool {
+
+		try {
+			$this->resolve_active_gateway();
+		} catch ( GatewayResolutionException ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
 	 * Returns the active gateway.
 	 *
 	 * @since 1.0.0
@@ -52,7 +92,7 @@ final readonly class GatewayResolver {
 	 *
 	 * @throws GatewayResolutionException When the selected gateway is not configured or enabled.
 	 */
-	public function resolve_active_gateway(): GatewayInterface {
+	private function resolve_active_gateway(): GatewayInterface {
 
 		$selected_gateway_id = $this->admin_settings_reader->get_selected_gateway_id();
 
@@ -62,7 +102,7 @@ final readonly class GatewayResolver {
 				continue;
 			}
 
-			if ( ! $this->is_enabled( $gateway ) ) {
+			if ( ! $this->is_gateway_enabled( $gateway ) ) {
 				throw new GatewayResolutionException(
 					sprintf( 'Cannot resolve gateway "%s": gateway is disabled.', $selected_gateway_id ),
 				);
@@ -85,7 +125,7 @@ final readonly class GatewayResolver {
 	 *
 	 * @return bool True when the gateway is enabled.
 	 */
-	private function is_enabled( GatewayInterface $gateway ): bool {
+	private function is_gateway_enabled( GatewayInterface $gateway ): bool {
 
 		$option_name = SettingOptionName::create( $gateway->get_id(), 'enabled' );
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Kernel\Container;
 
-use Closure;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRead\CampaignReadPort;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\Ports\DonationRead\DonationReadPort;
@@ -41,9 +40,9 @@ use Fundrik\WordPress\Integration\Boot\Units\FilterAllowedBlocksByPostTypeBootUn
 use Fundrik\WordPress\Integration\Boot\Units\RegisterPostTypesBootUnit;
 use Fundrik\WordPress\Integration\Boot\Units\RegisterRestApiRoutesBootUnit;
 use Fundrik\WordPress\Integration\Database\WpdbDatabase;
+use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
-use Fundrik\WordPress\Integration\Gateways\GatewayResolver;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherDefinitions;
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherInterface;
@@ -58,7 +57,6 @@ use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntimeInterface;
 use Fundrik\WordPress\Kernel\Ports\BootUnitRunnerPort;
 use Fundrik\WordPress\Kernel\Ports\HookDispatcherRegistrarPort;
 use Fundrik\WordPress\Kernel\Ports\MigrationRunnerPort;
-use Illuminate\Contracts\Container\Container as LaravelContainerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -98,6 +96,7 @@ final readonly class ContainerBindingsRegistry {
 			DonationRepositoryPort::class => DonationRepository::class,
 
 			ApplicationEventBusPort::class => ApplicationEventBus::class,
+			DonationGatewayPort::class => ActiveGateway::class,
 
 			HookDispatcherRegistrarPort::class => HookDispatcherRegistrar::class,
 			BootUnitRunnerPort::class => BootUnitRunner::class,
@@ -113,15 +112,11 @@ final readonly class ContainerBindingsRegistry {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return array<class-string, class-string|Closure> The array of bindings.
+	 * @return array<class-string, class-string> The array of bindings.
 	 */
 	public function get_bindings(): array {
 
-		return [
-			DonationGatewayPort::class => static fn ( LaravelContainerInterface $container ): DonationGatewayPort => $container->make(
-				GatewayResolver::class,
-			)->resolve_active_gateway(),
-		];
+		return [];
 	}
 	// phpcs:enable
 
@@ -180,7 +175,7 @@ final readonly class ContainerBindingsRegistry {
 				RestRouteDefinitions::classes(),
 			),
 			new ContextualBindingDefinition(
-				GatewayResolver::class,
+				ActiveGateway::class,
 				GatewayInterface::class,
 				GatewayDefinitions::classes(),
 			),

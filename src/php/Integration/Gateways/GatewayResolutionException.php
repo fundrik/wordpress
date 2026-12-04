@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\Gateways;
 
+use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayExceptionInterface;
 use RuntimeException;
 
 /**
@@ -11,4 +12,4 @@ use RuntimeException;
  *
  * @since 1.0.0
  */
-final class GatewayResolutionException extends RuntimeException {}
+final class GatewayResolutionException extends RuntimeException implements DonationGatewayExceptionInterface {}

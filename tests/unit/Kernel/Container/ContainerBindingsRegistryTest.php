@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Kernel\Container;
 
-use Closure;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRead\CampaignReadPort;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\Ports\DonationRead\DonationReadPort;
@@ -41,9 +40,9 @@ use Fundrik\WordPress\Integration\Boot\Units\FilterAllowedBlocksByPostTypeBootUn
 use Fundrik\WordPress\Integration\Boot\Units\RegisterPostTypesBootUnit;
 use Fundrik\WordPress\Integration\Boot\Units\RegisterRestApiRoutesBootUnit;
 use Fundrik\WordPress\Integration\Database\WpdbDatabase;
+use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
-use Fundrik\WordPress\Integration\Gateways\GatewayResolver;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherDefinitions;
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherInterface;
@@ -60,9 +59,7 @@ use Fundrik\WordPress\Kernel\Container\ContextualBindingDefinition;
 use Fundrik\WordPress\Kernel\Ports\BootUnitRunnerPort;
 use Fundrik\WordPress\Kernel\Ports\HookDispatcherRegistrarPort;
 use Fundrik\WordPress\Kernel\Ports\MigrationRunnerPort;
-use Fundrik\WordPress\Tests\MockeryTestCase;
-use Illuminate\Contracts\Container\Container as LaravelContainerInterface;
-use Mockery;
+use Fundrik\WordPress\Tests\FundrikTestCase;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -80,7 +77,7 @@ use Psr\Log\NullLogger;
 #[UsesClass( MigrationDefinitions::class )]
 #[UsesClass( PostTypeConfigDefinitions::class )]
 #[UsesClass( RestRouteDefinitions::class )]
-final class ContainerBindingsRegistryTest extends MockeryTestCase {
+final class ContainerBindingsRegistryTest extends FundrikTestCase {
 
 	private ContainerBindingsRegistry $registry;
 
@@ -102,30 +99,9 @@ final class ContainerBindingsRegistryTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function get_bindings_resolves_the_active_donation_gateway(): void {
+	public function get_bindings_returns_no_transient_bindings(): void {
 
-		$active_gateway = Mockery::mock( DonationGatewayPort::class );
-		$gateway_resolver = Mockery::mock();
-		$gateway_resolver
-			->shouldReceive( 'resolve_active_gateway' )
-			->once()
-			->andReturn( $active_gateway );
-
-		$container = Mockery::mock( LaravelContainerInterface::class );
-		$container
-			->shouldReceive( 'make' )
-			->once()
-			->with( GatewayResolver::class )
-			->andReturn( $gateway_resolver );
-
-		$bindings = $this->registry->get_bindings();
-
-		self::assertSame( [ DonationGatewayPort::class ], array_keys( $bindings ) );
-
-		$binding = $bindings[ DonationGatewayPort::class ];
-
-		self::assertInstanceOf( Closure::class, $binding );
-		self::assertSame( $active_gateway, $binding( $container ) );
+		self::assertSame( [], $this->registry->get_bindings() );
 	}
 
 	#[Test]
@@ -166,6 +142,7 @@ final class ContainerBindingsRegistryTest extends MockeryTestCase {
 			DonationRepositoryPort::class => DonationRepository::class,
 
 			ApplicationEventBusPort::class => ApplicationEventBus::class,
+			DonationGatewayPort::class => ActiveGateway::class,
 
 			HookDispatcherRegistrarPort::class => HookDispatcherRegistrar::class,
 			BootUnitRunnerPort::class => BootUnitRunner::class,
@@ -231,7 +208,7 @@ final class ContainerBindingsRegistryTest extends MockeryTestCase {
 				'implementation' => RestRouteDefinitions::classes(),
 			],
 			[
-				'consumer' => GatewayResolver::class,
+				'consumer' => ActiveGateway::class,
 				'dependency' => GatewayInterface::class,
 				'implementation' => GatewayDefinitions::classes(),
 			],

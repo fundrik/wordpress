@@ -20,9 +20,8 @@ use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSucces
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
-use Fundrik\WordPress\Integration\Gateways\GatewayResolutionException;
-use Fundrik\WordPress\Integration\Gateways\GatewayResolver;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
@@ -53,8 +52,7 @@ use Psr\Log\NullLogger;
 #[UsesClass( DonationFormDefaultAmountLabelSetting::class )]
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
 #[UsesClass( SelectedGatewaySetting::class )]
-#[UsesClass( GatewayResolutionException::class )]
-#[UsesClass( GatewayResolver::class )]
+#[UsesClass( ActiveGateway::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SettingOptionName::class )]
 #[UsesClass( Campaign::class )]
@@ -116,7 +114,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 				new NullLogger(),
 			),
 			$settings_reader,
-			new GatewayResolver(
+			new ActiveGateway(
 				$settings_reader,
 				$option_reader,
 				$gateway,
