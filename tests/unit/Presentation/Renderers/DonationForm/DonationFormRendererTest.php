@@ -28,7 +28,7 @@ final class DonationFormRendererTest extends WordPressTestCase {
 			. '<label class="fundrik-donation-form__amount-label"'
 			. ' for="fundrik-donation-amount-42-1">Amount</label>'
 			. '<input id="fundrik-donation-amount-42-1" class="fundrik-donation-form__amount-input"'
-			. ' type="number" name="amount" min="0.01" step="0.01" inputmode="decimal"'
+			. ' type="number" name="amount" min="1" step="1" inputmode="numeric"'
 			. ' value="1500" required />'
 			. '</div>',
 		'submit_button' => '<button class="fundrik-donation-form__submit" type="submit">Donate</button>',
@@ -43,13 +43,7 @@ final class DonationFormRendererTest extends WordPressTestCase {
 
 		parent::setUp();
 
-		Functions\when( 'wp_unique_id' )->alias(
-			static function ( string $prefix ): string {
-				static $counter = 0;
-
-				return $prefix . ++$counter;
-			},
-		);
+		$this->stub_wp_unique_id();
 
 		$this->renderer = new DonationFormRenderer();
 	}
@@ -68,7 +62,7 @@ final class DonationFormRendererTest extends WordPressTestCase {
 			. '<label class="fundrik-donation-form__amount-label"'
 			. ' for="fundrik-donation-amount-42-1">&lt;script&gt;Amount&lt;/script&gt;</label>'
 			. '<input id="fundrik-donation-amount-42-1" class="fundrik-donation-form__amount-input"'
-			. ' type="number" name="amount" min="0.01" step="0.01" inputmode="decimal"'
+			. ' type="number" name="amount" min="1" step="1" inputmode="numeric"'
 			. ' value="1500" required />'
 			. '</div>'
 			. '<button class="fundrik-donation-form__submit" type="submit">Donate</button>'

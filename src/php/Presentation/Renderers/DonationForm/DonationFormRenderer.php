@@ -199,9 +199,9 @@ final readonly class DonationFormRenderer {
 			. ' class="fundrik-donation-form__amount-input"'
 			. ' type="number"'
 			. ' name="amount"'
-			. ' min="0.01"'
-			. ' step="0.01"'
-			. ' inputmode="decimal"'
+			. ' min="1"'
+			. ' step="1"'
+			. ' inputmode="numeric"'
 			. ' value="%d"'
 			. ' required'
 			. ' />',

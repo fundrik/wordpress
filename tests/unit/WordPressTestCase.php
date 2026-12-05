@@ -106,6 +106,22 @@ abstract class WordPressTestCase extends FundrikTestCase {
 	}
 
 	/**
+	 * Uses deterministic sequential IDs for the WordPress unique ID helper.
+	 */
+	protected function stub_wp_unique_id(): void {
+
+		Monkey\Functions\when( 'wp_unique_id' )->alias(
+			static function ( string $prefix = '' ): string {
+				static $counter = 0;
+
+				++$counter;
+
+				return $prefix . $counter;
+			},
+		);
+	}
+
+	/**
 	 * Uses deterministic number formatting for the WordPress locale helper.
 	 */
 	protected function stub_number_format_i18n(): void {

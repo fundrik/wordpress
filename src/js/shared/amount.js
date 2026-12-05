@@ -12,13 +12,13 @@ function parseAmountToMinorUnits( value ) {
 		return null;
 	}
 
-	const amountMajor = Number.parseInt( trimmed, 10 );
+	const amountMinor = Number.parseInt( trimmed, 10 ) * MINOR_UNITS_PER_MAJOR;
 
-	if ( Number.isNaN( amountMajor ) || amountMajor <= 0 ) {
+	if ( ! Number.isSafeInteger( amountMinor ) || amountMinor <= 0 ) {
 		return null;
 	}
 
-	return amountMajor * MINOR_UNITS_PER_MAJOR;
+	return amountMinor;
 }
 
 export {
