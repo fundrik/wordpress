@@ -40,9 +40,9 @@ abstract class Logger {
 	 * @param string $layer Structured log layer name.
 	 */
 	public function __construct(
-		private LoggerInterface $logger,
-		private string $component,
-		private string $layer,
+		private readonly LoggerInterface $logger,
+		private readonly string $component,
+		private readonly string $layer,
 	) {
 	}
 

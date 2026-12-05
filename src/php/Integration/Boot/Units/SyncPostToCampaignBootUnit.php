@@ -182,9 +182,7 @@ final readonly class SyncPostToCampaignBootUnit implements BootUnitInterface {
 		}
 
 		// Treat a missing synchronized campaign as an unsaved snapshot and expose the initial version.
-		$version = $campaign === null
-			? EntityVersion::initial()
-			: $campaign->get_version();
+		$version = $campaign?->get_version() ?? EntityVersion::initial();
 
 		$data = $response->get_data();
 		$data = is_array( $data ) ? $data : [];

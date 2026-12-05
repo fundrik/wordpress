@@ -20,6 +20,7 @@ use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewayResolutionException;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
+use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\MockeryTestCase;
 use Mockery;
@@ -36,6 +37,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( GatewayResolutionException::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SelectedGatewaySetting::class )]
+#[UsesClass( SettingOptionName::class )]
 final class ActiveGatewayTest extends MockeryTestCase {
 
 	#[Test]
@@ -107,6 +109,22 @@ final class ActiveGatewayTest extends MockeryTestCase {
 			new FakeStorage(
 				[
 					'fundrik_checkout_selected_gateway_setting' => 'example',
+				],
+			),
+			$this->make_gateway(),
+		);
+
+		self::assertFalse( $active_gateway->has_active_gateway() );
+	}
+
+	#[Test]
+	public function has_active_gateway_returns_false_when_enabled_option_is_invalid(): void {
+
+		$active_gateway = $this->make_configured_gateway(
+			new FakeStorage(
+				[
+					'fundrik_checkout_selected_gateway_setting' => 'example',
+					'fundrik_example_enabled_setting' => 'yes',
 				],
 			),
 			$this->make_gateway(),

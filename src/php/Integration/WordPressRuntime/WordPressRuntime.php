@@ -51,9 +51,7 @@ final class WordPressRuntime implements WordPressRuntimeInterface {
 	#[Override]
 	public function get_registered_post_types(): array {
 
-		if ( $this->registered_post_types === null ) {
-			$this->registered_post_types = get_post_types( [], 'objects' );
-		}
+		$this->registered_post_types ??= get_post_types( [], 'objects' );
 
 		return $this->registered_post_types;
 	}

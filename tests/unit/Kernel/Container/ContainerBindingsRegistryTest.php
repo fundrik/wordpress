@@ -99,12 +99,6 @@ final class ContainerBindingsRegistryTest extends FundrikTestCase {
 	}
 
 	#[Test]
-	public function get_bindings_returns_no_transient_bindings(): void {
-
-		self::assertSame( [], $this->registry->get_bindings() );
-	}
-
-	#[Test]
 	public function get_contextual_bindings_returns_expected_definitions(): void {
 
 		self::assertSame(

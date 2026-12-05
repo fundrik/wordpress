@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Kernel\Container;
 
-use Closure;
 use Fundrik\WordPress\Infrastructure\Migrations\MigrationDefinitions;
 use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupDefinitions;
@@ -45,7 +44,6 @@ final class ContainerBindingsRegistrarTest extends MockeryTestCase {
 		$container = Mockery::mock( LaravelContainerInterface::class );
 
 		$this->expect_singletons( $container, $registry->get_singletons() );
-		$this->expect_bindings( $container, $registry->get_bindings() );
 		$this->expect_contextual_bindings( $container, $registry->get_contextual_bindings() );
 
 		( new ContainerBindingsRegistrar( $registry ) )->register_bindings_into_container( $container );
@@ -58,19 +56,6 @@ final class ContainerBindingsRegistrarTest extends MockeryTestCase {
 				->shouldReceive( 'singleton' )
 				->once()
 				->with( is_int( $abstract ) ? $concrete : $abstract, $concrete );
-		}
-	}
-
-	private function expect_bindings( LaravelContainerInterface&MockInterface $container, array $bindings, ): void {
-
-		foreach ( $bindings as $abstract => $concrete ) {
-			$container
-				->shouldReceive( 'bind' )
-				->once()
-				->with(
-					$abstract,
-					$concrete instanceof Closure ? Mockery::type( Closure::class ) : $concrete,
-				);
 		}
 	}
 

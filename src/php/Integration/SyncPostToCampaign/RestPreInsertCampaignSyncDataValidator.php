@@ -141,7 +141,7 @@ final readonly class RestPreInsertCampaignSyncDataValidator {
 			);
 		}
 
-		$current_version = $persisted === null ? EntityVersion::initial() : $persisted->get_version();
+		$current_version = $persisted?->get_version() ?? EntityVersion::initial();
 
 		if ( $current_version->equals( $data->version ) ) {
 			return null;

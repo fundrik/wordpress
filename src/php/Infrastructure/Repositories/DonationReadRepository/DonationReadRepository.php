@@ -96,7 +96,7 @@ final readonly class DonationReadRepository implements DonationReadPort {
 
 		return new PaginatedDonations(
 			array_map(
-				fn ( array $row ): Donation => $this->map_row_to_donation( $row ),
+				$this->map_row_to_donation( ... ),
 				$rows,
 			),
 			$page,

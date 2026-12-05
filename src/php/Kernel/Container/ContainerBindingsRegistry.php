@@ -106,20 +106,6 @@ final readonly class ContainerBindingsRegistry {
 	}
 	// phpcs:enable
 
-	// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
-	/**
-	 * Returns the list of abstract-to-concrete transient bindings.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return array<class-string, class-string> The array of bindings.
-	 */
-	public function get_bindings(): array {
-
-		return [];
-	}
-	// phpcs:enable
-
 	// phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
 	/**
 	 * Returns the list of contextual binding definitions.

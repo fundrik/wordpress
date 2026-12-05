@@ -30,7 +30,7 @@ final class RestPreInsertCampaignFilterHookDispatcher implements HookDispatcherI
 	 *
 	 * @since 1.0.0
 	 */
-	private string $hook_name;
+	private readonly string $hook_name;
 
 	/**
 	 * The list of attached hook listeners.

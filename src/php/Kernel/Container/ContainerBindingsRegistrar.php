@@ -44,11 +44,6 @@ final readonly class ContainerBindingsRegistrar {
 			$container->singleton( $abstract, $concrete );
 		}
 
-		foreach ( $this->registry->get_bindings() as $abstract => $concrete ) {
-
-			$container->bind( $abstract, $concrete );
-		}
-
 		$this->register_contextual_bindings( $container );
 	}
 

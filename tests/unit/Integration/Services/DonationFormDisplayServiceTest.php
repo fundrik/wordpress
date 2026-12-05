@@ -80,6 +80,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/campaigns/help-the-shelter/' );
 		Functions\when( 'get_post_thumbnail_id' )->justReturn( 91 );
+		$this->stub_wp_unique_id();
 
 		$this->campaign_read = Mockery::mock( CampaignReadPort::class );
 		$this->storage = new FakeStorage(
