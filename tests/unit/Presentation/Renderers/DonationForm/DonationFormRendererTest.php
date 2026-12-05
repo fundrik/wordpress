@@ -26,8 +26,8 @@ final class DonationFormRendererTest extends WordPressTestCase {
 			. ' data-checkout-url="https://example.test/checkout" data-campaign-id="42">',
 		'amount_field' => '<div class="fundrik-donation-form__amount-field">'
 			. '<label class="fundrik-donation-form__amount-label"'
-			. ' for="fundrik-donation-amount-42">Amount</label>'
-			. '<input id="fundrik-donation-amount-42" class="fundrik-donation-form__amount-input"'
+			. ' for="fundrik-donation-amount-42-1">Amount</label>'
+			. '<input id="fundrik-donation-amount-42-1" class="fundrik-donation-form__amount-input"'
 			. ' type="number" name="amount" min="0.01" step="0.01" inputmode="decimal"'
 			. ' value="1500" required />'
 			. '</div>',
@@ -42,6 +42,14 @@ final class DonationFormRendererTest extends WordPressTestCase {
 	protected function setUp(): void {
 
 		parent::setUp();
+
+		Functions\when( 'wp_unique_id' )->alias(
+			static function ( string $prefix ): string {
+				static $counter = 0;
+
+				return $prefix . ++$counter;
+			},
+		);
 
 		$this->renderer = new DonationFormRenderer();
 	}
@@ -58,8 +66,8 @@ final class DonationFormRendererTest extends WordPressTestCase {
 			. ' data-checkout-url="http://example.test/checkout" data-campaign-id="42">'
 			. '<div class="fundrik-donation-form__amount-field">'
 			. '<label class="fundrik-donation-form__amount-label"'
-			. ' for="fundrik-donation-amount-42">&lt;script&gt;Amount&lt;/script&gt;</label>'
-			. '<input id="fundrik-donation-amount-42" class="fundrik-donation-form__amount-input"'
+			. ' for="fundrik-donation-amount-42-1">&lt;script&gt;Amount&lt;/script&gt;</label>'
+			. '<input id="fundrik-donation-amount-42-1" class="fundrik-donation-form__amount-input"'
 			. ' type="number" name="amount" min="0.01" step="0.01" inputmode="decimal"'
 			. ' value="1500" required />'
 			. '</div>'
@@ -68,6 +76,28 @@ final class DonationFormRendererTest extends WordPressTestCase {
 			. '</form>',
 			$this->renderer->render( $data ),
 		);
+	}
+
+	#[Test]
+	public function render_uses_distinct_input_ids_for_repeated_forms(): void {
+
+		$data = $this->make_data();
+
+		Filters\expectApplied( self::PARTS_FILTER )
+			->twice()
+			->with( Mockery::type( 'array' ), $data );
+
+		Filters\expectApplied( self::MARKUP_FILTER )
+			->twice()
+			->with( Mockery::type( 'string' ), $data, Mockery::type( 'array' ) );
+
+		$first_form = $this->renderer->render( $data );
+		$second_form = $this->renderer->render( $data );
+
+		self::assertStringContainsString( 'for="fundrik-donation-amount-42-1"', $first_form );
+		self::assertStringContainsString( 'id="fundrik-donation-amount-42-1"', $first_form );
+		self::assertStringContainsString( 'for="fundrik-donation-amount-42-2"', $second_form );
+		self::assertStringContainsString( 'id="fundrik-donation-amount-42-2"', $second_form );
 	}
 
 	#[Test]

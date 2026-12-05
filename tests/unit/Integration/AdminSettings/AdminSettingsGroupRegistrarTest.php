@@ -66,12 +66,7 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 
 		Functions\expect( 'add_settings_section' )
 			->once()
-			->with(
-				'general',
-				'General',
-				$section_callback,
-				AdminPageDefinitions::ROOT_MENU_SLUG,
-			);
+			->with( 'general', 'General', $section_callback, AdminPageDefinitions::ROOT_MENU_SLUG );
 
 		Functions\expect( 'add_settings_field' )
 			->once()

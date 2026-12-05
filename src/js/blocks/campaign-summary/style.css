@@ -1,14 +1,13 @@
 .fundrik-campaign-summary {
-	--fundrik-summary-accent: #0f766e;
-	--fundrik-summary-accent-strong: #115e59;
+	box-sizing: border-box;
 	display: grid;
 	gap: 1rem;
 	padding: 1rem;
-	border: 1px solid #d1d5db;
-	border-radius: 0.75rem;
-	background:
-		radial-gradient(circle at top right, rgba(20, 184, 166, 0.14), transparent 30%),
-		linear-gradient(180deg, #ffffff 0%, #f7faf9 100%);
+	border: 1px solid var( --fundrik-border, #d1d5db );
+	border-radius: var( --fundrik-radius, 0.75rem );
+	color: inherit;
+	font: inherit;
+	background: var( --fundrik-surface, var( --wp--preset--color--base, #fff ) );
 }
 
 .fundrik-campaign-summary__header {
@@ -22,7 +21,7 @@
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var( --fundrik-summary-accent-strong );
+	color: var( --fundrik-accent, #0f766e );
 }
 
 .fundrik-campaign-summary__title {
@@ -40,8 +39,8 @@
 	border-radius: 999px;
 	font-size: 0.85rem;
 	font-weight: 600;
-	color: var( --fundrik-summary-accent-strong );
-	background: rgba( 15, 118, 110, 0.1 );
+	color: var( --fundrik-accent, #0f766e );
+	background: var( --fundrik-accent-soft, #e6f4f2 );
 }
 
 .fundrik-campaign-summary__status[data-status='donations_disabled'],
@@ -60,21 +59,20 @@
 	display: grid;
 	gap: 0.35rem;
 	padding: 0.75rem;
-	border: 1px solid #e5e7eb;
-	border-radius: 0.625rem;
-	background: rgba( 255, 255, 255, 0.9 );
+	border: 1px solid var( --fundrik-border, #d1d5db );
+	border-radius: var( --fundrik-radius, 0.75rem );
 }
 
 .fundrik-campaign-summary__metric-label {
 	font-size: 0.8rem;
 	font-weight: 600;
-	color: #4b5563;
+	opacity: 0.75;
 }
 
 .fundrik-campaign-summary__metric-value {
 	font-size: 1rem;
 	line-height: 1.35;
-	color: #111827;
+	color: inherit;
 }
 
 .fundrik-campaign-summary__progress-wrap {
@@ -87,14 +85,14 @@
 	height: 0.8rem;
 	overflow: hidden;
 	border-radius: 999px;
-	background: #dbe4e6;
+	background: var( --fundrik-progress-track, #dbe4e6 );
 }
 
 .fundrik-campaign-summary__progress-bar {
 	display: block;
 	height: 100%;
 	border-radius: inherit;
-	background: linear-gradient( 90deg, #14b8a6 0%, var( --fundrik-summary-accent ) 100% );
+	background: var( --fundrik-accent, #0f766e );
 }
 
 .fundrik-campaign-summary__progress-meta {
@@ -103,11 +101,11 @@
 	justify-content: space-between;
 	gap: 0.5rem 1rem;
 	font-size: 0.9rem;
-	color: #4b5563;
+	opacity: 0.75;
 }
 
 .fundrik-campaign-summary__hint {
 	margin: 0;
 	font-size: 0.9rem;
-	color: #4b5563;
+	opacity: 0.75;
 }

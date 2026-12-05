@@ -2,6 +2,7 @@ tests export-ignore
 
 .gitattributes export-ignore
 .gitignore export-ignore
+.pcpignore export-ignore
 .wp-env export-ignore
 composer.lock export-ignore
 deptrac.yaml export-ignore

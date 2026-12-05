@@ -1,0 +1,7 @@
+.tmp/
+.github/
+tests/
+.gitattributes
+.wp-env.json
+.gitignore
+AGENTS.md

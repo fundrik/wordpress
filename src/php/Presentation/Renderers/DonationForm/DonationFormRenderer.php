@@ -153,7 +153,7 @@ final readonly class DonationFormRenderer {
 	 */
 	private function render_amount_field( DonationFormRenderData $data ): string {
 
-		$amount_input_id = sprintf( 'fundrik-donation-amount-%d', $data->campaign_id );
+		$amount_input_id = wp_unique_id( sprintf( 'fundrik-donation-amount-%d-', $data->campaign_id ) );
 
 		return sprintf(
 			'<div class="fundrik-donation-form__amount-field">%s%s</div>',
