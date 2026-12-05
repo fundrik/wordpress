@@ -70,7 +70,7 @@
 		"checks": [
 			"@composer-checks",
 			"@lint",
-			"@rector --dry-run",
+			"@rector",
 			"@phpstan",
 			"@deptrac",
 			"@test"
@@ -78,7 +78,7 @@
 		"release-checks": [
 			"@composer-checks",
 			"@lint",
-			"@rector --dry-run",
+			"@rector",
 			"@phpstan",
 			"@deptrac",
 			"@test --order-by=random --coverage-text",
@@ -96,7 +96,8 @@
 		"phpstan": "vendor/bin/phpstan analyze --memory-limit=2048M",
 		"deptrac": "vendor/bin/deptrac analyze --report-uncovered",
 		"infection": "vendor/bin/infection",
-		"rector": "vendor/bin/rector process"
+		"rector": "vendor/bin/rector process --dry-run",
+		"rector:fix": "vendor/bin/rector process"
 	},
 	"config": {
 		"allow-plugins": {

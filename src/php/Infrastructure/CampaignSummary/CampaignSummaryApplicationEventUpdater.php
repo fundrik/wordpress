@@ -256,12 +256,12 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param DonationApplicationEventInterface $event Donation application event.
+	 * @param DonationSucceededEvent|DonationRefundedEvent $event Donation application event.
 	 * @param DonationId $donation_id Donation ID.
 	 * @param Throwable $exception Summary update failure.
 	 */
 	private function log_summary_update_failure(
-		DonationApplicationEventInterface $event,
+		DonationSucceededEvent|DonationRefundedEvent $event,
 		DonationId $donation_id,
 		Throwable $exception,
 	): void {
