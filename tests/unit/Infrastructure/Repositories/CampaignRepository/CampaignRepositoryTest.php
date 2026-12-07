@@ -54,8 +54,6 @@ final class CampaignRepositoryTest extends MockeryTestCase {
 		);
 	}
 
-
-
 	#[Test]
 	#[DataProvider( 'required_row_field_cases' )]
 	public function find_by_id_throws_when_required_row_field_is_missing(
