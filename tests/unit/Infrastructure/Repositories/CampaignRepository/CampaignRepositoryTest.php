@@ -55,6 +55,100 @@ final class CampaignRepositoryTest extends MockeryTestCase {
 	}
 
 	#[Test]
+	public function find_by_id_returns_mapped_campaign(): void {
+
+		$this->database
+			->shouldReceive( 'get_by_id' )
+			->once()
+			->with( self::TABLE_NAME, 7 )
+			->andReturn(
+				$this->make_campaign_row(
+					id: 7,
+					version: 3,
+					title: 'Campaign title',
+					accepts_donations: true,
+					currency_code: 'USD',
+					target_amount: 12_300,
+				),
+			);
+
+		$campaign = $this->repository->find_by_id( EntityId::create( 7 ) );
+
+		self::assertNotNull( $campaign );
+		self::assertSame( 7, $campaign->get_id()->get_value() );
+		self::assertSame( 3, $campaign->get_version()->get_value() );
+		self::assertSame( 'Campaign title', $campaign->get_title() );
+		self::assertTrue( $campaign->accepts_donations() );
+		self::assertSame( 'USD', $campaign->get_target()->get_currency()->get_code() );
+		self::assertSame( 12_300, $campaign->get_target()->get_amount()?->get_value() );
+	}
+
+	#[Test]
+	public function find_by_id_maps_nullable_target_amount(): void {
+
+		$this->database
+			->shouldReceive( 'get_by_id' )
+			->once()
+			->with( self::TABLE_NAME, 7 )
+			->andReturn( $this->make_campaign_row( id: 7, target_amount: null ) );
+
+		$campaign = $this->repository->find_by_id( EntityId::create( 7 ) );
+
+		self::assertNotNull( $campaign );
+		self::assertFalse( $campaign->has_target() );
+		self::assertNull( $campaign->get_target()->get_amount() );
+	}
+
+	#[Test]
+	public function find_by_id_returns_null_when_campaign_is_not_found(): void {
+
+		$this->database
+			->shouldReceive( 'get_by_id' )
+			->once()
+			->with( self::TABLE_NAME, 7 )
+			->andReturn( null );
+
+		self::assertNull( $this->repository->find_by_id( EntityId::create( 7 ) ) );
+	}
+
+	#[Test]
+	public function find_by_id_throws_for_invalid_campaign_id(): void {
+
+		try {
+			$this->repository->find_by_id(
+				EntityId::create( '123e4567-e89b-12d3-a456-426614174000' ),
+			);
+			self::fail( 'Expected the campaign lookup to throw.' );
+		} catch ( CampaignRepositoryException $exception ) {
+			self::assertSame(
+				'Campaign ID must be a positive integer. Given: 123e4567-e89b-12d3-a456-426614174000.',
+				$exception->getMessage(),
+			);
+			self::assertInstanceOf( InvalidCampaignIdException::class, $exception->getPrevious() );
+		}
+	}
+
+	#[Test]
+	public function find_by_id_throws_when_database_lookup_fails(): void {
+
+		$database_exception = new FakeDatabaseException( 'Database failed.' );
+
+		$this->database
+			->shouldReceive( 'get_by_id' )
+			->once()
+			->with( self::TABLE_NAME, 7 )
+			->andThrow( $database_exception );
+
+		try {
+			$this->repository->find_by_id( EntityId::create( 7 ) );
+			self::fail( 'Expected the campaign lookup to throw.' );
+		} catch ( CampaignRepositoryException $exception ) {
+			self::assertSame( 'Failed to fetch campaign "7".', $exception->getMessage() );
+			self::assertSame( $database_exception, $exception->getPrevious() );
+		}
+	}
+
+	#[Test]
 	#[DataProvider( 'required_row_field_cases' )]
 	public function find_by_id_throws_when_required_row_field_is_missing(
 		string $field,
