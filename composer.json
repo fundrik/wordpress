@@ -30,8 +30,8 @@
 	},
 	"require": {
 		"php": "^8.3",
-		"fundrik/core": "dev-v1.1-dev",
-		"fundrik/toolbox": "^v1.1.x-dev",
+		"fundrik/core": "v1.0",
+		"fundrik/toolbox": "^v1.1",
 		"psr/log": "^3.0",
 		"monolog/monolog": "^3.13",
 		"illuminate/container": "^13.45",

@@ -8,10 +8,7 @@ use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayC
 use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayCheckoutResult;
 use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayPort;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\Helpers\OptionReader;
-use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Override;
-use UnexpectedValueException;
 
 /**
  * Provides donation checkout through the currently active gateway.
@@ -35,12 +32,10 @@ final readonly class ActiveGateway implements DonationGatewayPort {
 	 * @since 1.0.0
 	 *
 	 * @param AdminSettingsReader $admin_settings_reader Reads the selected gateway setting.
-	 * @param OptionReader $option_reader Reads gateway enabled options.
 	 * @param GatewayInterface ...$gateways Configured gateway instances.
 	 */
 	public function __construct(
 		private AdminSettingsReader $admin_settings_reader,
-		private OptionReader $option_reader,
 		GatewayInterface ...$gateways,
 	) {
 
@@ -90,11 +85,11 @@ final readonly class ActiveGateway implements DonationGatewayPort {
 	 *
 	 * @return GatewayInterface Active gateway.
 	 *
-	 * @throws GatewayResolutionException When the selected gateway is not configured or enabled.
+	 * @throws GatewayResolutionException When no configured gateway is selected.
 	 */
 	private function resolve_active_gateway(): GatewayInterface {
 
-		$selected_gateway_id = $this->admin_settings_reader->get_selected_gateway_id();
+		$selected_gateway_id = $this->get_selected_gateway_id();
 
 		foreach ( $this->gateways as $gateway ) {
 
@@ -102,9 +97,9 @@ final readonly class ActiveGateway implements DonationGatewayPort {
 				continue;
 			}
 
-			if ( ! $this->is_gateway_enabled( $gateway ) ) {
+			if ( ! $gateway->is_configured() ) {
 				throw new GatewayResolutionException(
-					sprintf( 'Cannot resolve gateway "%s": gateway is disabled.', $selected_gateway_id ),
+					sprintf( 'Cannot resolve gateway "%s": gateway is not configured.', $selected_gateway_id ),
 				);
 			}
 
@@ -117,22 +112,22 @@ final readonly class ActiveGateway implements DonationGatewayPort {
 	}
 
 	/**
-	 * Checks whether a gateway is enabled.
+	 * Returns the selected gateway ID.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param GatewayInterface $gateway Gateway definition.
+	 * @return string Selected gateway ID.
 	 *
-	 * @return bool True when the gateway is enabled.
+	 * @throws GatewayResolutionException When no gateway is selected.
 	 */
-	private function is_gateway_enabled( GatewayInterface $gateway ): bool {
+	private function get_selected_gateway_id(): string {
 
-		$option_name = SettingOptionName::create( $gateway->get_id(), 'enabled' );
+		$selected_gateway_id = $this->admin_settings_reader->get_selected_gateway_id();
 
-		try {
-			return $this->option_reader->find_bool_option( $option_name ) ?? false;
-		} catch ( UnexpectedValueException ) {
-			return false;
+		if ( $selected_gateway_id === '' ) {
+			throw new GatewayResolutionException( 'Cannot resolve gateway: no gateway is selected.' );
 		}
+
+		return $selected_gateway_id;
 	}
 }

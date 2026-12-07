@@ -17,9 +17,9 @@ use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\DonationFormSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
 use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
@@ -51,7 +51,7 @@ use Psr\Log\NullLogger;
 #[UsesClass( CheckoutSuccessUrlSetting::class )]
 #[UsesClass( DonationFormDefaultAmountLabelSetting::class )]
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
-#[UsesClass( SelectedGatewaySetting::class )]
+#[UsesClass( PaymentGatewaySetting::class )]
 #[UsesClass( ActiveGateway::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SettingOptionName::class )]
@@ -88,12 +88,12 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 				'fundrik_donation_form_default_amount_setting' => 25,
 				'fundrik_donation_form_default_amount_label_setting' => 'Contribution',
 				'fundrik_checkout_selected_gateway_setting' => self::GATEWAY_ID,
-				'fundrik_example_enabled_setting' => true,
 			],
 		);
 
 		$gateway = Mockery::mock( GatewayInterface::class );
 		$gateway->shouldReceive( 'get_id' )->andReturn( self::GATEWAY_ID );
+		$gateway->shouldReceive( 'is_configured' )->andReturn( true );
 		$option_reader = new OptionReader( $this->storage );
 		$settings_reader = new AdminSettingsReader(
 			$option_reader,
@@ -102,7 +102,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 				new DonationFormDefaultAmountLabelSetting(),
 			),
 			new CheckoutSettingsGroup(
-				new SelectedGatewaySetting( $gateway ),
+				new PaymentGatewaySetting( $gateway ),
 				new CheckoutSuccessUrlSetting(),
 				new CheckoutCancelUrlSetting(),
 			),
@@ -117,7 +117,6 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 			$settings_reader,
 			new ActiveGateway(
 				$settings_reader,
-				$option_reader,
 				$gateway,
 			),
 			new DonationFormRenderer(),
@@ -146,7 +145,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 	public function render_returns_empty_string_when_active_gateway_is_unavailable(): void {
 
 		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
-		$this->storage->set( 'fundrik_example_enabled_setting', false );
+		$this->storage->set( 'fundrik_checkout_selected_gateway_setting', '' );
 
 		self::assertSame( '', $this->service->render( self::CAMPAIGN_ID ) );
 	}

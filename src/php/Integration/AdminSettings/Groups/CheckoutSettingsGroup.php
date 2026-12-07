@@ -8,7 +8,7 @@ use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupInterface;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\AdminSettingInterface;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Override;
 
 /**
@@ -27,12 +27,12 @@ final readonly class CheckoutSettingsGroup implements AdminSettingsGroupInterfac
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param SelectedGatewaySetting $selected_gateway_setting Provides the selected gateway setting.
+	 * @param PaymentGatewaySetting $payment_gateway_setting Provides the payment gateway setting.
 	 * @param CheckoutSuccessUrlSetting $success_url_setting Provides the checkout success URL setting.
 	 * @param CheckoutCancelUrlSetting $cancel_url_setting Provides the checkout cancel URL setting.
 	 */
 	public function __construct(
-		private SelectedGatewaySetting $selected_gateway_setting,
+		private PaymentGatewaySetting $payment_gateway_setting,
 		private CheckoutSuccessUrlSetting $success_url_setting,
 		private CheckoutCancelUrlSetting $cancel_url_setting,
 	) {}
@@ -85,7 +85,7 @@ final readonly class CheckoutSettingsGroup implements AdminSettingsGroupInterfac
 	public function get_settings(): array {
 
 		return [
-			$this->selected_gateway_setting,
+			$this->payment_gateway_setting,
 			$this->success_url_setting,
 			$this->cancel_url_setting,
 		];

@@ -70,6 +70,20 @@ final readonly class YooKassaGateway implements GatewayInterface {
 	}
 
 	/**
+	 * Checks whether the YooKassa credentials are present.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool True when shop ID and secret key are present.
+	 */
+	#[Override]
+	public function is_configured(): bool {
+
+		return trim( $this->settings->get_shop_id() ) !== ''
+			&& trim( $this->settings->get_secret_key() ) !== '';
+	}
+
+	/**
 	 * Renders the YooKassa settings description.
 	 *
 	 * @since 1.0.0

@@ -31,7 +31,7 @@ use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupDefinitions;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupInterface;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupRegistrar;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\ApplicationEventToWordPressActionBridge;
 use Fundrik\WordPress\Integration\Boot\BootUnitDefinitions;
 use Fundrik\WordPress\Integration\Boot\BootUnitInterface;
@@ -172,7 +172,7 @@ final class ContainerBindingsRegistryTest extends FundrikTestCase {
 				'implementation' => BootUnitDefinitions::classes(),
 			],
 			[
-				'consumer' => SelectedGatewaySetting::class,
+				'consumer' => PaymentGatewaySetting::class,
 				'dependency' => GatewayInterface::class,
 				'implementation' => GatewayDefinitions::classes(),
 			],

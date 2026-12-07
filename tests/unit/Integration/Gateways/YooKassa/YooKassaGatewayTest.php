@@ -23,6 +23,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use RuntimeException;
@@ -74,6 +75,45 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 	public function get_label_returns_yookassa(): void {
 
 		self::assertSame( 'YooKassa', $this->gateway->get_label() );
+	}
+
+	#[Test]
+	public function is_configured_returns_true_when_both_credentials_are_present(): void {
+
+		self::assertTrue( $this->gateway->is_configured() );
+	}
+
+	#[Test]
+	#[DataProvider( 'incomplete_credentials' )]
+	public function is_configured_returns_false_when_a_credential_is_missing( string $shop_id, string $secret_key ): void {
+
+		$gateway = new YooKassaGateway(
+			$this->client,
+			new YooKassaSettingsReader(
+				new OptionReader(
+					new FakeStorage(
+						[
+							'fundrik_yookassa_shop_id_setting' => $shop_id,
+							'fundrik_yookassa_secret_key_setting' => $secret_key,
+						],
+					),
+				),
+			),
+		);
+
+		self::assertFalse( $gateway->is_configured() );
+	}
+
+	/**
+	 * Returns missing credential cases.
+	 *
+	 * @return iterable<string, array{string, string}> Credential cases.
+	 */
+	public static function incomplete_credentials(): iterable {
+
+		yield 'missing shop ID' => [ '', 'secret-key' ];
+		yield 'missing secret key' => [ 'shop-id', '' ];
+		yield 'whitespace credential' => [ '  ', 'secret-key' ];
 	}
 
 	#[Test]

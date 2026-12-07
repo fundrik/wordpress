@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Settings\General;
+namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Settings\Checkout;
 
 use Brain\Monkey\Functions;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Helpers\SettingFieldRenderer;
 use Fundrik\WordPress\Integration\WpSchemaType;
@@ -18,18 +18,18 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
-#[CoversClass( SelectedGatewaySetting::class )]
+#[CoversClass( PaymentGatewaySetting::class )]
 #[UsesClass( SettingFieldRenderer::class )]
-final class SelectedGatewaySettingTest extends WordPressTestCase {
+final class PaymentGatewaySettingTest extends WordPressTestCase {
 
-	private SelectedGatewaySetting $setting;
+	private PaymentGatewaySetting $setting;
 
 	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
 
-		$this->setting = new SelectedGatewaySetting(
+		$this->setting = new PaymentGatewaySetting(
 			$this->make_gateway( 'first_gateway', 'First Gateway' ),
 			$this->make_gateway( 'second_gateway', 'Second Gateway' ),
 		);
@@ -44,21 +44,13 @@ final class SelectedGatewaySettingTest extends WordPressTestCase {
 	#[Test]
 	public function get_label_returns_selected_gateway_label(): void {
 
-		self::assertSame( 'Selected gateway', $this->setting->get_label() );
+		self::assertSame( 'Payment gateway', $this->setting->get_label() );
 	}
 
 	#[Test]
-	public function get_default_value_returns_first_gateway_id(): void {
+	public function get_default_value_returns_no_gateway(): void {
 
-		self::assertSame( 'first_gateway', $this->setting->get_default_value() );
-	}
-
-	#[Test]
-	public function get_default_value_returns_empty_string_when_no_gateways_are_configured(): void {
-
-		$setting = new SelectedGatewaySetting();
-
-		self::assertSame( '', $setting->get_default_value() );
+		self::assertSame( '', $this->setting->get_default_value() );
 	}
 
 	#[Test]
@@ -74,9 +66,9 @@ final class SelectedGatewaySettingTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function sanitize_value_returns_default_for_empty_value(): void {
+	public function sanitize_value_returns_no_gateway_for_empty_value(): void {
 
-		self::assertSame( 'first_gateway', $this->setting->sanitize_value( '  ' ) );
+		self::assertSame( '', $this->setting->sanitize_value( '  ' ) );
 	}
 
 	#[Test]
@@ -84,7 +76,7 @@ final class SelectedGatewaySettingTest extends WordPressTestCase {
 
 		$this->expectException( InvalidArgumentException::class );
 		$this->expectExceptionMessage(
-			'Active gateway must be one of: first_gateway, second_gateway. Given: unknown_gateway.',
+			'Payment gateway must be one of: first_gateway, second_gateway. Given: unknown_gateway.',
 		);
 
 		$this->setting->sanitize_value( 'unknown_gateway' );
@@ -100,6 +92,11 @@ final class SelectedGatewaySettingTest extends WordPressTestCase {
 
 	#[Test]
 	public function render_outputs_gateway_select_and_description(): void {
+
+		Functions\expect( 'selected' )
+			->once()
+			->with( 'second_gateway', '', false )
+			->andReturn( '' );
 
 		Functions\expect( 'selected' )
 			->once()
@@ -123,17 +120,23 @@ final class SelectedGatewaySettingTest extends WordPressTestCase {
 
 		self::assertSame(
 			'<select name="fundrik_general_selected_gateway" id="fundrik_general_selected_gateway" class="regular-text">'
+			. '<option value="">Do not accept donations</option>'
 			. '<option value="first_gateway">First Gateway</option>'
 			. '<option value="second_gateway" selected="selected">Second Gateway</option>'
-			. '</select><p class="description">Select the gateway used for donation checkout.</p>',
+			. '</select><p class="description">The donation form appears once the selected gateway is configured.</p>',
 			$output,
 		);
 	}
 
 	#[Test]
-	public function render_outputs_empty_select_when_no_gateways_are_configured(): void {
+	public function render_outputs_no_gateway_option_when_no_gateways_are_configured(): void {
 
-		$setting = new SelectedGatewaySetting();
+		$setting = new PaymentGatewaySetting();
+
+		Functions\expect( 'selected' )
+			->once()
+			->with( '', '', false )
+			->andReturn( ' selected="selected"' );
 
 		ob_start();
 		$setting->render(
@@ -147,7 +150,8 @@ final class SelectedGatewaySettingTest extends WordPressTestCase {
 
 		self::assertSame(
 			'<select name="fundrik_general_selected_gateway" id="fundrik_general_selected_gateway" class="regular-text">'
-			. '</select><p class="description">Select the gateway used for donation checkout.</p>',
+			. '<option value="" selected="selected">Do not accept donations</option>'
+			. '</select><p class="description">The donation form appears once the selected gateway is configured.</p>',
 			$output,
 		);
 	}

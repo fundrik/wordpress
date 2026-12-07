@@ -33,6 +33,15 @@ interface GatewayInterface extends DonationGatewayPort {
 	public function get_label(): string;
 
 	/**
+	 * Checks whether the gateway has the settings required for checkout.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool True when required settings are present.
+	 */
+	public function is_configured(): bool;
+
+	/**
 	 * Renders the gateway settings description.
 	 *
 	 * @since 1.0.0

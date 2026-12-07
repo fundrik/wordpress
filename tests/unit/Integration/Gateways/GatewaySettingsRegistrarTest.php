@@ -7,7 +7,6 @@ namespace Fundrik\WordPress\Tests\Integration\Gateways;
 use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
-use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingCheckboxField;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingFieldInterface;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
@@ -26,7 +25,6 @@ use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( GatewaySettingsRegistrar::class )]
 #[UsesClass( AdminPageDefinitions::class )]
-#[UsesClass( GatewaySettingCheckboxField::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SettingOptionName::class )]
 final class GatewaySettingsRegistrarTest extends WordPressTestCase {
@@ -43,7 +41,7 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function register_all_registers_gateway_section_enabled_field_and_declared_field(): void {
+	public function register_all_registers_gateway_section_and_declared_field(): void {
 
 		$field = $this->make_field( 'api_key', 'API key', WpSchemaType::String, 'default-key' );
 		$gateway = $this->make_gateway( 'example', 'Example Gateway', $field );
@@ -81,26 +79,6 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 			$section,
 		);
 
-		$enabled_field = $this->settings_api->get_field( 'fundrik_example_enabled_setting' );
-		self::assertArrayIsIdenticalToArrayIgnoringListOfKeys(
-			[
-				'title' => 'Enable Example Gateway',
-				'page' => AdminPageDefinitions::ROOT_MENU_SLUG,
-				'section' => 'gateway_example',
-				'args' => [
-					'field_name' => 'fundrik_example_enabled_setting',
-					'input_id' => 'fundrik_example_enabled_setting',
-					'value' => false,
-					'label_for' => 'fundrik_example_enabled_setting',
-				],
-			],
-			$enabled_field,
-			[ 'callback' ],
-		);
-		self::assertIsArray( $enabled_field['callback'] );
-		self::assertInstanceOf( GatewaySettingCheckboxField::class, $enabled_field['callback'][0] );
-		self::assertSame( 'render', $enabled_field['callback'][1] );
-
 		$declared_field = $this->settings_api->get_field( 'fundrik_example_api_key_setting' );
 		self::assertSame(
 			[
@@ -117,18 +95,6 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 			],
 			$declared_field,
 		);
-
-		$enabled_setting = $this->settings_api->get_setting( 'fundrik_example_enabled_setting' );
-		self::assertSame( AdminPageDefinitions::SETTINGS_PAGE_ID, $enabled_setting['group'] );
-		self::assertArrayIsIdenticalToArrayIgnoringListOfKeys(
-			[
-				'type' => WpSchemaType::Boolean->value,
-				'default' => false,
-			],
-			$enabled_setting['args'],
-			[ 'sanitize_callback' ],
-		);
-		self::assertIsCallable( $enabled_setting['args']['sanitize_callback'] );
 
 		$declared_setting = $this->settings_api->get_setting( 'fundrik_example_api_key_setting' );
 		self::assertSame( AdminPageDefinitions::SETTINGS_PAGE_ID, $declared_setting['group'] );
@@ -214,20 +180,6 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 			],
 			$this->settings_api->get_errors()[0],
 		);
-	}
-
-	#[Test]
-	public function register_all_throws_when_gateway_declares_reserved_enabled_field(): void {
-
-		$field = $this->make_field( 'enabled', 'Custom enabled', WpSchemaType::Boolean, true );
-
-		$this->expectException( LogicException::class );
-		$this->expectExceptionMessage( 'Gateway settings cannot define the reserved "enabled" field.' );
-
-		$this->make_registrar(
-			new FakeStorage(),
-			$this->make_gateway( 'example', 'Example Gateway', $field ),
-		)->register_all();
 	}
 
 	#[Test]

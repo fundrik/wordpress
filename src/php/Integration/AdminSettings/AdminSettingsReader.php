@@ -9,10 +9,10 @@ use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaul
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\General\CurrencySetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use LogicException;
@@ -81,7 +81,7 @@ final readonly class AdminSettingsReader {
 	 */
 	public function get_selected_gateway_id(): string {
 
-		return $this->get_string_setting( SelectedGatewaySetting::class );
+		return $this->get_string_setting( PaymentGatewaySetting::class );
 	}
 
 	/**

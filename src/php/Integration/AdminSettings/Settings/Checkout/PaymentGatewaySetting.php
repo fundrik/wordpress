@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fundrik\WordPress\Integration\AdminSettings\Settings\General;
+namespace Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout;
 
 use Fundrik\Toolbox\TypeCaster;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\AdminSettingInterface;
@@ -13,7 +13,7 @@ use InvalidArgumentException;
 use Override;
 
 /**
- * Represents the admin setting for the active gateway.
+ * Represents the admin setting for the payment gateway.
  *
  * @since 1.0.0
  *
@@ -21,7 +21,7 @@ use Override;
  *
  * @implements AdminSettingInterface<string>
  */
-final readonly class SelectedGatewaySetting implements AdminSettingInterface {
+final readonly class PaymentGatewaySetting implements AdminSettingInterface {
 
 	private const string ID = 'selected_gateway';
 
@@ -69,7 +69,7 @@ final readonly class SelectedGatewaySetting implements AdminSettingInterface {
 	#[Override]
 	public function get_label(): string {
 
-		return __( 'Selected gateway', 'fundrik' );
+		return __( 'Payment gateway', 'fundrik' );
 	}
 
 	/**
@@ -82,11 +82,7 @@ final readonly class SelectedGatewaySetting implements AdminSettingInterface {
 	#[Override]
 	public function get_default_value(): string {
 
-		if ( $this->gateways === [] ) {
-			return '';
-		}
-
-		return $this->gateways[0]->get_id();
+		return '';
 	}
 
 	/**
@@ -121,7 +117,7 @@ final readonly class SelectedGatewaySetting implements AdminSettingInterface {
 		$gateway_id = trim( TypeCaster::to_string( $value ) );
 
 		if ( $gateway_id === '' ) {
-			return $this->get_default_value();
+			return '';
 		}
 
 		foreach ( $this->gateways as $gateway ) {
@@ -133,7 +129,7 @@ final readonly class SelectedGatewaySetting implements AdminSettingInterface {
 
 		throw new InvalidArgumentException(
 			sprintf(
-				'Active gateway must be one of: %s. Given: %s.',
+				'Payment gateway must be one of: %s. Given: %s.',
 				implode( ', ', $this->get_gateway_ids() ),
 				$gateway_id,
 			),
@@ -165,7 +161,7 @@ final readonly class SelectedGatewaySetting implements AdminSettingInterface {
 
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'Select the gateway used for donation checkout.', 'fundrik' ),
+			esc_html__( 'The donation form appears once the selected gateway is configured.', 'fundrik' ),
 		);
 	}
 
@@ -178,7 +174,7 @@ final readonly class SelectedGatewaySetting implements AdminSettingInterface {
 	 */
 	private function get_gateway_options(): array {
 
-		$options = [];
+		$options = [ '' => __( 'Do not accept donations', 'fundrik' ) ];
 
 		foreach ( $this->gateways as $gateway ) {
 			$options[ $gateway->get_id() ] = $gateway->get_label();

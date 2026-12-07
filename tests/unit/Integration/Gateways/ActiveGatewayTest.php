@@ -15,7 +15,7 @@ use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewayResolutionException;
@@ -36,7 +36,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( CheckoutSuccessUrlSetting::class )]
 #[UsesClass( GatewayResolutionException::class )]
 #[UsesClass( OptionReader::class )]
-#[UsesClass( SelectedGatewaySetting::class )]
+#[UsesClass( PaymentGatewaySetting::class )]
 #[UsesClass( SettingOptionName::class )]
 final class ActiveGatewayTest extends MockeryTestCase {
 
@@ -56,12 +56,7 @@ final class ActiveGatewayTest extends MockeryTestCase {
 			->andReturn( $result );
 
 		$configured_gateway = $this->make_configured_gateway(
-			new FakeStorage(
-				[
-					'fundrik_checkout_selected_gateway_setting' => 'example',
-					'fundrik_example_enabled_setting' => true,
-				],
-			),
+			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$gateway,
 		);
 
@@ -69,33 +64,40 @@ final class ActiveGatewayTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function create_checkout_throws_gateway_operation_exception_when_gateway_is_disabled(): void {
+	public function create_checkout_throws_when_no_gateway_is_selected(): void {
 
 		$configured_gateway = $this->make_configured_gateway(
-			new FakeStorage(
-				[
-					'fundrik_checkout_selected_gateway_setting' => 'example',
-				],
-			),
+			new FakeStorage(),
 			$this->make_gateway(),
 		);
 
 		$this->expectException( DonationGatewayExceptionInterface::class );
-		$this->expectExceptionMessage( 'Cannot resolve gateway "example": gateway is disabled.' );
+		$this->expectExceptionMessage( 'Cannot resolve gateway: no gateway is selected.' );
 
 		$configured_gateway->create_checkout( $this->make_checkout_request() );
 	}
 
 	#[Test]
-	public function has_active_gateway_returns_true_for_enabled_gateway(): void {
+	public function create_checkout_throws_when_selected_gateway_is_not_configured(): void {
+
+		$gateway = $this->make_gateway( configured: false );
 
 		$active_gateway = $this->make_configured_gateway(
-			new FakeStorage(
-				[
-					'fundrik_checkout_selected_gateway_setting' => 'example',
-					'fundrik_example_enabled_setting' => true,
-				],
-			),
+			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
+			$gateway,
+		);
+
+		$this->expectException( DonationGatewayExceptionInterface::class );
+		$this->expectExceptionMessage( 'Cannot resolve gateway "example": gateway is not configured.' );
+
+		$active_gateway->create_checkout( $this->make_checkout_request() );
+	}
+
+	#[Test]
+	public function has_active_gateway_returns_true_for_selected_configured_gateway(): void {
+
+		$active_gateway = $this->make_configured_gateway(
+			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$this->make_gateway(),
 		);
 
@@ -103,14 +105,10 @@ final class ActiveGatewayTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function has_active_gateway_returns_false_for_disabled_gateway(): void {
+	public function has_active_gateway_returns_false_when_no_gateway_is_selected(): void {
 
 		$active_gateway = $this->make_configured_gateway(
-			new FakeStorage(
-				[
-					'fundrik_checkout_selected_gateway_setting' => 'example',
-				],
-			),
+			new FakeStorage(),
 			$this->make_gateway(),
 		);
 
@@ -118,16 +116,13 @@ final class ActiveGatewayTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function has_active_gateway_returns_false_when_enabled_option_is_invalid(): void {
+	public function has_active_gateway_returns_false_when_selected_gateway_is_not_configured(): void {
+
+		$gateway = $this->make_gateway( configured: false );
 
 		$active_gateway = $this->make_configured_gateway(
-			new FakeStorage(
-				[
-					'fundrik_checkout_selected_gateway_setting' => 'example',
-					'fundrik_example_enabled_setting' => 'yes',
-				],
-			),
-			$this->make_gateway(),
+			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
+			$gateway,
 		);
 
 		self::assertFalse( $active_gateway->has_active_gateway() );
@@ -149,25 +144,30 @@ final class ActiveGatewayTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function has_active_gateway_uses_the_first_gateway_when_selection_is_missing(): void {
+	public function has_active_gateway_ignores_other_configured_gateways(): void {
+
+		$first_gateway = $this->make_gateway( id: 'first' );
+		$first_gateway->shouldNotReceive( 'is_configured' );
 
 		$active_gateway = $this->make_configured_gateway(
-			new FakeStorage( [ 'fundrik_example_enabled_setting' => true ] ),
+			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
+			$first_gateway,
 			$this->make_gateway(),
 		);
 
 		self::assertTrue( $active_gateway->has_active_gateway() );
 	}
 
-	private function make_gateway(): GatewayInterface&MockInterface {
+	private function make_gateway( string $id = 'example', bool $configured = true ): GatewayInterface&MockInterface {
 
 		$gateway = Mockery::mock( GatewayInterface::class );
-		$gateway->shouldReceive( 'get_id' )->andReturn( 'example' );
+		$gateway->shouldReceive( 'get_id' )->andReturn( $id );
+		$gateway->shouldReceive( 'is_configured' )->andReturn( $configured );
 
 		return $gateway;
 	}
 
-	private function make_configured_gateway( FakeStorage $storage, GatewayInterface $gateway ): ActiveGateway {
+	private function make_configured_gateway( FakeStorage $storage, GatewayInterface ...$gateways ): ActiveGateway {
 
 		$option_reader = new OptionReader( $storage );
 
@@ -175,13 +175,12 @@ final class ActiveGatewayTest extends MockeryTestCase {
 			new AdminSettingsReader(
 				$option_reader,
 				new CheckoutSettingsGroup(
-					new SelectedGatewaySetting( $gateway ),
+					new PaymentGatewaySetting( ...$gateways ),
 					new CheckoutSuccessUrlSetting(),
 					new CheckoutCancelUrlSetting(),
 				),
 			),
-			$option_reader,
-			$gateway,
+			...$gateways,
 		);
 	}
 

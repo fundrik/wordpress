@@ -31,7 +31,7 @@ use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupDefinitions;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupInterface;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupRegistrar;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\ApplicationEventToWordPressActionBridge;
 use Fundrik\WordPress\Integration\Boot\BootUnitDefinitions;
 use Fundrik\WordPress\Integration\Boot\BootUnitInterface;
@@ -131,7 +131,7 @@ final readonly class ContainerBindingsRegistry {
 				BootUnitDefinitions::classes(),
 			),
 			new ContextualBindingDefinition(
-				SelectedGatewaySetting::class,
+				PaymentGatewaySetting::class,
 				GatewayInterface::class,
 				GatewayDefinitions::classes(),
 			),

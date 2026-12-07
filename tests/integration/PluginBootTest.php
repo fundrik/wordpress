@@ -137,7 +137,6 @@ final class PluginBootTest extends WordPressIntegrationTestCase {
 			'fundrik_campaign_default_has_target_setting',
 			'fundrik_donation_form_default_amount_setting',
 			'fundrik_donation_form_default_amount_label_setting',
-			'fundrik_yookassa_enabled_setting',
 			'fundrik_yookassa_shop_id_setting',
 			'fundrik_yookassa_secret_key_setting',
 		];

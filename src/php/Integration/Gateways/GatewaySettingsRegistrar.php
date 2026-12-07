@@ -6,7 +6,6 @@ namespace Fundrik\WordPress\Integration\Gateways;
 
 use Fundrik\Toolbox\TypeCaster;
 use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
-use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingCheckboxField;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingFieldInterface;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
@@ -23,8 +22,6 @@ use UnexpectedValueException;
  * @internal
  */
 final readonly class GatewaySettingsRegistrar {
-
-	private const string ENABLED_FIELD_ID = 'enabled';
 
 	/**
 	 * Gateway instances.
@@ -60,61 +57,11 @@ final readonly class GatewaySettingsRegistrar {
 
 			$this->register_section( $gateway );
 
-			foreach ( $this->get_fields( $gateway ) as $field ) {
+			foreach ( $gateway->get_settings_fields() as $field ) {
 
 				$this->register_field( $gateway, $field );
 			}
 		}
-	}
-
-	/**
-	 * Returns the common and gateway-specific settings fields.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param GatewayInterface $gateway Gateway definition.
-	 *
-	 * @return list<GatewaySettingFieldInterface> Gateway settings fields.
-	 *
-	 * @throws LogicException When a gateway overrides the reserved enabled field.
-	 */
-	private function get_fields( GatewayInterface $gateway ): array {
-
-		$gateway_fields = $gateway->get_settings_fields();
-
-		foreach ( $gateway_fields as $field ) {
-
-			if ( $field->get_id() === self::ENABLED_FIELD_ID ) {
-				throw new LogicException( 'Gateway settings cannot define the reserved "enabled" field.' );
-			}
-		}
-
-		return [
-			$this->create_enabled_field( $gateway ),
-			...$gateway_fields,
-		];
-	}
-
-	/**
-	 * Creates the common enabled field for a gateway.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param GatewayInterface $gateway Gateway definition.
-	 *
-	 * @return GatewaySettingFieldInterface Enabled field.
-	 */
-	private function create_enabled_field( GatewayInterface $gateway ): GatewaySettingFieldInterface {
-
-		return new GatewaySettingCheckboxField(
-			id: self::ENABLED_FIELD_ID,
-			label: sprintf(
-				/* translators: %s: Gateway label. */
-				__( 'Enable %s', 'fundrik' ),
-				$gateway->get_label(),
-			),
-			default_value: false,
-		);
 	}
 
 	/**

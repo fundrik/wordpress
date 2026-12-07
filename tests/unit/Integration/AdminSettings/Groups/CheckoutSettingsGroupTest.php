@@ -7,7 +7,7 @@ namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Groups;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -17,12 +17,12 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[CoversClass( CheckoutSettingsGroup::class )]
 #[UsesClass( CheckoutCancelUrlSetting::class )]
 #[UsesClass( CheckoutSuccessUrlSetting::class )]
-#[UsesClass( SelectedGatewaySetting::class )]
+#[UsesClass( PaymentGatewaySetting::class )]
 final class CheckoutSettingsGroupTest extends WordPressTestCase {
 
 	private CheckoutCancelUrlSetting $cancel_url_setting;
 	private CheckoutSettingsGroup $group;
-	private SelectedGatewaySetting $selected_gateway_setting;
+	private PaymentGatewaySetting $payment_gateway_setting;
 	private CheckoutSuccessUrlSetting $success_url_setting;
 
 	#[Override]
@@ -30,11 +30,11 @@ final class CheckoutSettingsGroupTest extends WordPressTestCase {
 
 		parent::setUp();
 
-		$this->selected_gateway_setting = new SelectedGatewaySetting();
+		$this->payment_gateway_setting = new PaymentGatewaySetting();
 		$this->success_url_setting = new CheckoutSuccessUrlSetting();
 		$this->cancel_url_setting = new CheckoutCancelUrlSetting();
 		$this->group = new CheckoutSettingsGroup(
-			$this->selected_gateway_setting,
+			$this->payment_gateway_setting,
 			$this->success_url_setting,
 			$this->cancel_url_setting,
 		);
@@ -67,7 +67,7 @@ final class CheckoutSettingsGroupTest extends WordPressTestCase {
 
 		self::assertSame(
 			[
-				$this->selected_gateway_setting,
+				$this->payment_gateway_setting,
 				$this->success_url_setting,
 				$this->cancel_url_setting,
 			],

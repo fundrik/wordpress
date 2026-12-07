@@ -1,31 +1,35 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 const SETTINGS_URL = '/wp-admin/admin.php?page=fundrik_settings';
-const GATEWAY_CHECKBOX = '#fundrik_yookassa_enabled_setting';
+const GATEWAY_SELECT = '#fundrik_checkout_selected_gateway_setting';
+const SHOP_ID_INPUT = '#fundrik_yookassa_shop_id_setting';
+const SECRET_KEY_INPUT = '#fundrik_yookassa_secret_key_setting';
 
 test.describe( 'Public campaign', () => {
 	let campaignId;
-	let gatewayWasEnabled;
+	let gatewaySettings;
 
 	test.beforeEach( async ( { requestUtils } ) => {
 		campaignId = null;
-		gatewayWasEnabled = null;
+		gatewaySettings = null;
 		await requestUtils.activatePlugin( 'fundrik' );
 	} );
 
 	test.afterEach( async ( { page, requestUtils } ) => {
+		if ( gatewaySettings?.changed ) {
+			await page.goto( SETTINGS_URL );
+			await page.locator( GATEWAY_SELECT ).selectOption( gatewaySettings.selectedGateway );
+			await page.locator( SHOP_ID_INPUT ).fill( gatewaySettings.shopId );
+			await page.locator( SECRET_KEY_INPUT ).fill( gatewaySettings.secretKey );
+			await page.getByRole( 'button', { name: 'Save Changes' } ).click();
+		}
+
 		if ( campaignId !== null ) {
 			await requestUtils.rest( {
 				method: 'DELETE',
 				path: `/wp/v2/fundrik_campaign/${ campaignId }`,
 				params: { force: true },
 			} );
-		}
-
-		if ( gatewayWasEnabled === false ) {
-			await page.goto( SETTINGS_URL );
-			await page.locator( GATEWAY_CHECKBOX ).uncheck();
-			await page.getByRole( 'button', { name: 'Save Changes' } ).click();
 		}
 	} );
 
@@ -38,13 +42,21 @@ test.describe( 'Public campaign', () => {
 		test.setTimeout( 90_000 );
 
 		await page.goto( SETTINGS_URL );
-		const gatewayCheckbox = page.locator( GATEWAY_CHECKBOX );
-		gatewayWasEnabled = await gatewayCheckbox.isChecked();
+		gatewaySettings = {
+			selectedGateway: await page.locator( GATEWAY_SELECT ).inputValue(),
+			shopId: await page.locator( SHOP_ID_INPUT ).inputValue(),
+			secretKey: await page.locator( SECRET_KEY_INPUT ).inputValue(),
+			changed: false,
+		};
 
-		if ( ! gatewayWasEnabled ) {
-			await gatewayCheckbox.check();
+		if ( gatewaySettings.selectedGateway !== 'yookassa' ||
+			! gatewaySettings.shopId.trim() || ! gatewaySettings.secretKey.trim() ) {
+			gatewaySettings.changed = true;
+			await page.locator( GATEWAY_SELECT ).selectOption( 'yookassa' );
+			await page.locator( SHOP_ID_INPUT ).fill( gatewaySettings.shopId.trim() || 'test-shop-id' );
+			await page.locator( SECRET_KEY_INPUT ).fill( gatewaySettings.secretKey.trim() || 'test-secret-key' );
 			await page.getByRole( 'button', { name: 'Save Changes' } ).click();
-			await expect( page.locator( GATEWAY_CHECKBOX ) ).toBeChecked();
+			await expect( page.locator( GATEWAY_SELECT ) ).toHaveValue( 'yookassa' );
 		}
 
 		await admin.createNewPost( {

@@ -16,7 +16,9 @@ final class PublicApiTest extends WordPressIntegrationTestCase {
 
 		$campaign_id = $this->create_synchronized_campaign( title: 'Public integration campaign' );
 
-		$this->set_option_for_test( 'fundrik_yookassa_enabled_setting', true );
+		$this->set_option_for_test( 'fundrik_checkout_selected_gateway_setting', 'yookassa' );
+		$this->set_option_for_test( 'fundrik_yookassa_shop_id_setting', 'test-shop-id' );
+		$this->set_option_for_test( 'fundrik_yookassa_secret_key_setting', 'test-secret-key' );
 		$this->set_option_for_test( 'fundrik_donation_form_default_amount_setting', 25 );
 		$this->set_option_for_test( 'fundrik_donation_form_default_amount_label_setting', 'Contribution' );
 
@@ -46,7 +48,9 @@ final class PublicApiTest extends WordPressIntegrationTestCase {
 	public function registered_dynamic_blocks_render_from_current_campaign_context(): void {
 
 		$campaign_id = $this->create_synchronized_campaign( title: 'Block integration campaign' );
-		$this->set_option_for_test( 'fundrik_yookassa_enabled_setting', true );
+		$this->set_option_for_test( 'fundrik_checkout_selected_gateway_setting', 'yookassa' );
+		$this->set_option_for_test( 'fundrik_yookassa_shop_id_setting', 'test-shop-id' );
+		$this->set_option_for_test( 'fundrik_yookassa_secret_key_setting', 'test-secret-key' );
 
 		$post = $this->get_post( $campaign_id );
 

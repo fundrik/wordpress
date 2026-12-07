@@ -13,10 +13,10 @@ use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaul
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\General\CurrencySetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\General\SelectedGatewaySetting;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
@@ -40,7 +40,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( DonationFormSettingsGroup::class )]
 #[UsesClass( GeneralSettingsGroup::class )]
 #[UsesClass( OptionReader::class )]
-#[UsesClass( SelectedGatewaySetting::class )]
+#[UsesClass( PaymentGatewaySetting::class )]
 #[UsesClass( SettingOptionName::class )]
 final class AdminSettingsReaderTest extends FundrikTestCase {
 
@@ -97,6 +97,12 @@ final class AdminSettingsReaderTest extends FundrikTestCase {
 		$this->storage->set( 'fundrik_checkout_selected_gateway_setting', 'yookassa' );
 
 		self::assertSame( 'yookassa', $this->reader->get_selected_gateway_id() );
+	}
+
+	#[Test]
+	public function get_selected_gateway_id_returns_empty_string_when_option_is_missing(): void {
+
+		self::assertSame( '', $this->reader->get_selected_gateway_id() );
 	}
 
 	#[Test]
@@ -181,7 +187,7 @@ final class AdminSettingsReaderTest extends FundrikTestCase {
 			new OptionReader( $this->storage ),
 			new GeneralSettingsGroup( new CurrencySetting() ),
 			new CheckoutSettingsGroup(
-				new SelectedGatewaySetting(),
+				new PaymentGatewaySetting(),
 				new CheckoutSuccessUrlSetting(),
 				new CheckoutCancelUrlSetting(),
 			),
