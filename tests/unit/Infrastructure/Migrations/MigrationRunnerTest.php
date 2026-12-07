@@ -82,7 +82,12 @@ final class MigrationRunnerTest extends MockeryTestCase {
 	}
 
 	#[Test]
-	public function migrate_applies_only_pending_migrations_in_version_order(): void {
+	#[DataProvider( 'migration_registration_order_cases' )]
+	public function migrate_applies_only_pending_migrations_in_version_order(
+		string $first_migration,
+		string $second_migration,
+		string $third_migration,
+	): void {
 
 		$charset_collate = 'DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci';
 
@@ -119,9 +124,9 @@ final class MigrationRunnerTest extends MockeryTestCase {
 		);
 
 		$this->create_runner(
-			new NewMigration2( $this->database ),
-			new OldMigration( $this->database ),
-			new NewMigration1( $this->database ),
+			new $first_migration( $this->database ),
+			new $second_migration( $this->database ),
+			new $third_migration( $this->database ),
 		)->migrate();
 
 		self::assertSame(
@@ -131,6 +136,20 @@ final class MigrationRunnerTest extends MockeryTestCase {
 			],
 			TestMigrationTrace::calls(),
 		);
+	}
+
+	public static function migration_registration_order_cases(): iterable {
+
+		yield 'latest version after older migration' => [
+			NewMigration1::class,
+			OldMigration::class,
+			NewMigration2::class,
+		];
+		yield 'latest version before older migration' => [
+			NewMigration2::class,
+			OldMigration::class,
+			NewMigration1::class,
+		];
 	}
 
 	#[Test]

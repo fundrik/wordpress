@@ -32,8 +32,7 @@ final class DonationNotFoundException extends RuntimeException implements Donati
 				'Cannot update donation "%s": persisted record not found.',
 				$donation_id,
 			),
-			0,
-			$previous,
+			previous: $previous,
 		);
 	}
 }

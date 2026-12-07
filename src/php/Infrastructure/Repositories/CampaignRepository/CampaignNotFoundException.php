@@ -34,8 +34,7 @@ final class CampaignNotFoundException extends RuntimeException implements Campai
 				$action,
 				$campaign_id,
 			),
-			0,
-			$previous,
+			previous: $previous,
 		);
 	}
 }

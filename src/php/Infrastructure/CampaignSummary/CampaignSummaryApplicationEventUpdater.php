@@ -116,6 +116,9 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 		$donation = $this->require_donation( $donation_id );
 
 		$campaign_id = $this->require_campaign_id( $donation, $donation_id );
+
+		// @infection-ignore Multiplication
+		// The sign is always 1 or -1, so division gives the same delta.
 		$amount_delta = $donation->get_money()->get_amount()->get_value() * $summary_delta_sign;
 		$count_delta = $summary_delta_sign;
 

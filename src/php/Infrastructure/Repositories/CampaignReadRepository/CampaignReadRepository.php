@@ -150,6 +150,8 @@ final readonly class CampaignReadRepository implements CampaignReadPort {
 			$campaign_ids[] = $this->require_campaign_id( $id );
 		}
 
+		// @infection-ignore UnwrapArrayValues
+		// Numeric keys are discarded when the IDs are unpacked into database arguments.
 		return array_values( array_unique( $campaign_ids ) );
 	}
 

@@ -6,6 +6,7 @@ namespace Fundrik\WordPress\Tests\Infrastructure;
 
 use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Tests\Fixtures\TestLogger;
+use Fundrik\WordPress\Tests\Fixtures\TestLoggerWithCustomValidation;
 use Fundrik\WordPress\Tests\MockeryTestCase;
 use LogicException;
 use Mockery;
@@ -93,6 +94,17 @@ final class LoggerTest extends MockeryTestCase {
 			->with( 'Warning entry.', $this->expected_context() );
 
 		$this->logger->log_warning( 'Warning entry.' );
+	}
+
+	#[Test]
+	public function log_warning_uses_custom_context_validation(): void {
+
+		$logger = new TestLoggerWithCustomValidation( $this->psr_logger );
+
+		$this->expectException( LogicException::class );
+		$this->expectExceptionMessage( 'Custom logger class must be set before logging. Given: unset.' );
+
+		$logger->log_warning( 'Warning entry.' );
 	}
 
 	#[Test]

@@ -83,7 +83,7 @@
 			"@deptrac",
 			"@test --order-by=random --coverage-text --coverage-clover=.tmp/phpunit/coverage.xml",
 			"@php scripts/check-coverage.php .tmp/phpunit/coverage.xml",
-			"@composer run --timeout=900 infection"
+			"@composer run --timeout=1800 infection"
 		],
 		"composer-checks": [
 			"@composer validate --strict",

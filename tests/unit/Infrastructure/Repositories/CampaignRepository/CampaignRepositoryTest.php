@@ -327,6 +327,27 @@ final class CampaignRepositoryTest extends MockeryTestCase {
 	}
 
 	#[Test]
+	public function insert_persists_null_target_amount(): void {
+
+		$campaign = $this->make_campaign( target_amount: null );
+
+		$this->database
+			->shouldReceive( 'insert' )
+			->once()
+			->with( self::TABLE_NAME, Mockery::subset( [ 'target_amount' => null ] ) );
+
+		$this->database
+			->shouldReceive( 'get_by_id' )
+			->once()
+			->with( self::TABLE_NAME, 7 )
+			->andReturn( $this->make_campaign_row( target_amount: null ) );
+
+		$persisted = $this->repository->insert( $campaign );
+
+		self::assertFalse( $persisted->has_target() );
+	}
+
+	#[Test]
 	public function insert_throws_for_invalid_campaign_id(): void {
 
 		$campaign = $this->make_campaign( id: '123e4567-e89b-12d3-a456-426614174000' );

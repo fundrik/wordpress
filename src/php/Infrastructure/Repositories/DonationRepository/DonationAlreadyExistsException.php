@@ -32,8 +32,7 @@ final class DonationAlreadyExistsException extends RuntimeException implements D
 				'Cannot insert donation "%s": donation already exists.',
 				$donation_id,
 			),
-			0,
-			$previous,
+			previous: $previous,
 		);
 	}
 }

@@ -611,6 +611,43 @@ final class DonationRepositoryTest extends MockeryTestCase {
 	}
 
 	#[Test]
+	public function update_persists_null_payment_id(): void {
+
+		$donation = $this->make_created_donation( id: self::DONATION_ID, campaign_id: 77 );
+
+		$this->database
+			->shouldReceive( 'update' )
+			->once()
+			->with(
+				self::TABLE_NAME,
+				Mockery::subset( [ 'payment_id' => null ] ),
+				[
+					'id' => self::DONATION_ID,
+					'version' => 1,
+				],
+			)
+			->andReturn( 1 );
+
+		$this->database
+			->shouldReceive( 'get_by_id' )
+			->once()
+			->with( self::TABLE_NAME, self::DONATION_ID )
+			->andReturn(
+				$this->make_donation_row(
+					id: self::DONATION_ID,
+					version: 2,
+					campaign_id: 77,
+					status: 'created',
+					payment_id: null,
+				),
+			);
+
+		$persisted = $this->repository->update( $donation );
+
+		self::assertNull( $persisted->get_payment_id() );
+	}
+
+	#[Test]
 	public function update_throws_for_invalid_donation_id(): void {
 
 		try {

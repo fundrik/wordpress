@@ -32,8 +32,7 @@ final class CampaignAlreadyExistsException extends RuntimeException implements C
 				'Cannot insert campaign "%d": campaign already exists.',
 				$campaign_id,
 			),
-			0,
-			$previous,
+			previous: $previous,
 		);
 	}
 }

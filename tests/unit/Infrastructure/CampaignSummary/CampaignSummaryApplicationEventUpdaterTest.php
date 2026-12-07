@@ -120,7 +120,9 @@ final class CampaignSummaryApplicationEventUpdaterTest extends MockeryTestCase {
 			->with(
 				'Campaign summary update failed due to invalid donation ID.',
 				Mockery::on(
-					static fn ( array $context ): bool => ( $context['outcome'] ?? null ) === 'invalid'
+					static fn ( array $context ): bool => ( $context['service_class'] ?? null ) === CampaignSummaryApplicationEventUpdater::class
+						&& ( $context['operation'] ?? null ) === 'update'
+						&& ( $context['outcome'] ?? null ) === 'invalid'
 						&& ( $context['event_class'] ?? null ) === DonationSucceededEvent::class
 						&& ( $context['reason'] ?? null ) === 'donation_id_not_uuid',
 				),
@@ -183,7 +185,12 @@ final class CampaignSummaryApplicationEventUpdaterTest extends MockeryTestCase {
 			->once()
 			->andThrow( new CampaignSummaryDatabaseRowNotFoundException( 'Campaign row not found.' ) );
 
-		$this->expect_logged_update_failure();
+		$this->expect_logged_update_failure(
+			exception_message: sprintf(
+				'Cannot update campaign summary for donation "%s": campaign "77" not found.',
+				self::DONATION_ID,
+			),
+		);
 
 		$this->updater->consume( new DonationSucceededEvent( EntityId::create( self::DONATION_ID ) ) );
 	}
@@ -250,10 +257,12 @@ final class CampaignSummaryApplicationEventUpdaterTest extends MockeryTestCase {
 	 *
 	 * @param string $event_class Donation event class.
 	 * @param string $donation_event Donation event name.
+	 * @param string|null $exception_message Expected exception message, if specified.
 	 */
 	private function expect_logged_update_failure(
 		string $event_class = DonationSucceededEvent::class,
 		string $donation_event = 'succeeded',
+		?string $exception_message = null,
 	): void {
 
 		$this->logger
@@ -262,11 +271,19 @@ final class CampaignSummaryApplicationEventUpdaterTest extends MockeryTestCase {
 			->with(
 				'Campaign summary update failed.',
 				Mockery::on(
-					static fn ( array $context ): bool => ( $context['outcome'] ?? null ) === 'failed'
-						&& ( $context['event_class'] ?? null ) === $event_class
-						&& ( $context['donation_event'] ?? null ) === $donation_event
-						&& ( $context['donation_id'] ?? null ) === self::DONATION_ID
-						&& ( $context['exception'] ?? null ) instanceof CampaignSummaryException,
+					static function ( array $context ) use ( $event_class, $donation_event, $exception_message ): bool {
+
+						$exception = $context['exception'] ?? null;
+
+						return ( $context['service_class'] ?? null ) === CampaignSummaryApplicationEventUpdater::class
+							&& ( $context['operation'] ?? null ) === 'update'
+							&& ( $context['outcome'] ?? null ) === 'failed'
+							&& ( $context['event_class'] ?? null ) === $event_class
+							&& ( $context['donation_event'] ?? null ) === $donation_event
+							&& ( $context['donation_id'] ?? null ) === self::DONATION_ID
+							&& $exception instanceof CampaignSummaryException
+							&& ( $exception_message === null || $exception->getMessage() === $exception_message );
+					},
 				),
 			);
 	}
