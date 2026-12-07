@@ -30,8 +30,8 @@
 	},
 	"require": {
 		"php": "^8.3",
-		"fundrik/core": "v1.0",
-		"fundrik/toolbox": "^v1.1",
+		"fundrik/core": "^1.0",
+		"fundrik/toolbox": "^1.1",
 		"psr/log": "^3.0",
 		"monolog/monolog": "^3.13",
 		"illuminate/container": "^13.45",
@@ -43,7 +43,7 @@
 		"phpunit/phpunit": "^12.5",
 		"brain/monkey": "^2.8",
 		"mockery/mockery": "^1.6",
-		"phpstan/phpstan": "^2.3",
+		"phpstan/phpstan": "^2.4",
 		"phpstan/extension-installer": "^1.4",
 		"phpstan/phpstan-strict-rules": "^2.1",
 		"phpstan/phpstan-deprecation-rules": "^2.0",
@@ -81,7 +81,8 @@
 			"@rector",
 			"@phpstan",
 			"@deptrac",
-			"@test --order-by=random --coverage-text",
+			"@test --order-by=random --coverage-text --coverage-clover=.tmp/phpunit/coverage.xml",
+			"@php scripts/check-coverage.php .tmp/phpunit/coverage.xml",
 			"@composer run --timeout=900 infection"
 		],
 		"composer-checks": [
