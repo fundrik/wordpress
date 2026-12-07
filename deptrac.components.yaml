@@ -1,0 +1,28 @@
+deptrac:
+  cache_file: .tmp/deptrac-components.cache
+
+  paths:
+    - ./src/php/Components
+
+  layers:
+    - name: Campaigns
+      collectors:
+        - type: classLike
+          value: ^Fundrik\\WordPress\\Components\\Campaigns\\.+$
+
+    - name: Donations
+      collectors:
+        - type: classLike
+          value: ^Fundrik\\WordPress\\Components\\Donations\\.+$
+
+    - name: CoreDomain
+      collectors:
+        - type: classLike
+          value: ^Fundrik\\Core\\Components\\[^\\]+\\Domain\\.+$
+
+  ruleset:
+    Campaigns:
+      - CoreDomain
+
+    Donations:
+      - CoreDomain
