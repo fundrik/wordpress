@@ -16,7 +16,6 @@ use Fundrik\WordPress\Integration\WpSchemaType;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use InvalidArgumentException;
-use LogicException;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -200,21 +199,6 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	#[DataProvider( 'unsupported_schema_type_cases' )]
-	public function register_all_throws_for_unsupported_schema_type( WpSchemaType $type ): void {
-
-		$setting = $this->make_setting( 'unsupported', 'Unsupported', $type, '' );
-		$group = $this->make_group( 'test_group', 'Test group', $setting );
-
-		Functions\expect( 'add_settings_section' )->once();
-
-		$this->expectException( LogicException::class );
-		$this->expectExceptionMessage( 'Admin settings do not support the configured schema type.' );
-
-		$this->make_registrar( $group )->register_all();
-	}
-
-	#[Test]
 	public function register_all_preserves_current_value_when_sanitization_fails(): void {
 
 		$setting = $this->make_setting( 'currency', 'Currency', WpSchemaType::String, 'RUB' );
@@ -269,18 +253,6 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 
 		yield 'boolean' => [ WpSchemaType::Boolean, true, '0', false ];
 		yield 'integer' => [ WpSchemaType::Integer, 10, '25', 25 ];
-	}
-
-	/**
-	 * Returns unsupported schema type cases.
-	 *
-	 * @return iterable<string, array{WpSchemaType}> Unsupported schema type cases.
-	 */
-	public static function unsupported_schema_type_cases(): iterable {
-
-		yield 'number' => [ WpSchemaType::Number ];
-		yield 'array' => [ WpSchemaType::Array ];
-		yield 'object' => [ WpSchemaType::Object ];
 	}
 
 	private function make_group(

@@ -6,7 +6,6 @@ namespace Fundrik\WordPress\Integration\Boot\Units;
 
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\Boot\BootUnitInterface;
-use Fundrik\WordPress\Integration\Boot\BootUnitLogger;
 use Fundrik\WordPress\Integration\Helpers\CurrentAdminScreen;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\EnqueueBlockEditorAssetsActionHookDispatcher;
 use Fundrik\WordPress\Integration\PostTypes\Configs\CampaignPostTypeConfig;
@@ -30,16 +29,11 @@ final readonly class ExposeCampaignEditorSettingsBootUnit implements BootUnitInt
 	 * // phpcs:ignore SlevomatCodingStandard.Files.LineLength.LineTooLong, SlevomatCodingStandard.Commenting.DocCommentSpacing.IncorrectLinesCountBetweenDifferentAnnotationsTypes
 	 * @param EnqueueBlockEditorAssetsActionHookDispatcher $enqueue_block_editor_assets_hook Dispatches the block editor assets action.
 	 * @param AdminSettingsReader $settings_reader Provides resolved admin settings values.
-	 * @param BootUnitLogger $logger Writes structured log entries.
 	 */
 	public function __construct(
 		private EnqueueBlockEditorAssetsActionHookDispatcher $enqueue_block_editor_assets_hook,
 		private AdminSettingsReader $settings_reader,
-		private BootUnitLogger $logger,
-	) {
-
-		$this->logger->set_boot_unit_class( self::class );
-	}
+	) {}
 
 	/**
 	 * Attaches the callback that exposes campaign editor settings.

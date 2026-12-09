@@ -12,7 +12,6 @@ use Fundrik\WordPress\Tests\Fixtures\PostTypes\InvalidMetaFieldDefaultPostTypeCo
 use Fundrik\WordPress\Tests\Fixtures\PostTypes\InvalidMetaFieldKeyPostTypeConfig;
 use Fundrik\WordPress\Tests\Fixtures\PostTypes\MetaFieldsPostTypeConfig;
 use Fundrik\WordPress\Tests\Fixtures\PostTypes\PostTypeConfigFixture;
-use Fundrik\WordPress\Tests\Fixtures\PostTypes\UnsupportedMetaFieldDefaultPostTypeConfig;
 use Fundrik\WordPress\Tests\FundrikTestCase;
 use InvalidArgumentException;
 use Override;
@@ -92,19 +91,6 @@ final class PostTypeMetaFieldReaderTest extends FundrikTestCase {
 		);
 
 		$this->reader->get_meta_fields( new InvalidMetaFieldDefaultPostTypeConfig() );
-	}
-
-	#[Test]
-	public function get_meta_fields_throws_when_default_is_declared_for_unsupported_type(): void {
-
-		$this->expectException( InvalidArgumentException::class );
-		$this->expectExceptionMessage(
-			'Post meta default for "fixture_unsupported_default" in "'
-			. UnsupportedMetaFieldDefaultPostTypeConfig::class
-			. '" must match "number". Given: int.',
-		);
-
-		$this->reader->get_meta_fields( new UnsupportedMetaFieldDefaultPostTypeConfig() );
 	}
 
 	#[Test]

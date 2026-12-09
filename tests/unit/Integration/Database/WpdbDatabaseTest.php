@@ -450,7 +450,7 @@ final class WpdbDatabaseTest extends WordPressTestCase {
 			->shouldReceive( 'get_var' )
 			->once()
 			->with( 'prepared_query' )
-			->andReturn( 0 );
+			->andReturn( '0' );
 		$this->wpdb->shouldNotReceive( 'get_results' );
 
 		self::assertSame( [ [], 0 ], $this->database->paginate( 'donations', 1, 20 ) );
@@ -479,7 +479,12 @@ final class WpdbDatabaseTest extends WordPressTestCase {
 		$this->wpdb
 			->shouldReceive( 'prepare' )
 			->once()
-			->with( 'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d', 'wp_donations', 20, 20 )
+			->with(
+				'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d',
+				'wp_donations',
+				20,
+				self::identicalTo( 20 ),
+			)
 			->andReturn( 'rows_query' );
 		$this->wpdb
 			->shouldReceive( 'get_results' )
@@ -488,6 +493,35 @@ final class WpdbDatabaseTest extends WordPressTestCase {
 			->andReturn( $rows );
 
 		self::assertSame( [ $rows, 21 ], $this->database->paginate( 'donations', 99, 20 ) );
+	}
+
+	#[Test]
+	public function paginate_clamps_page_to_one_when_only_one_page_exists(): void {
+
+		$rows = [ [ 'id' => 1 ] ];
+
+		$this->wpdb
+			->shouldReceive( 'prepare' )
+			->once()
+			->with( 'SELECT COUNT(*) FROM %i', 'wp_donations' )
+			->andReturn( 'count_query' );
+		$this->wpdb
+			->shouldReceive( 'get_var' )
+			->once()
+			->with( 'count_query' )
+			->andReturn( '1' );
+		$this->wpdb
+			->shouldReceive( 'prepare' )
+			->once()
+			->with( 'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d', 'wp_donations', 20, 0 )
+			->andReturn( 'rows_query' );
+		$this->wpdb
+			->shouldReceive( 'get_results' )
+			->once()
+			->with( 'rows_query', ARRAY_A )
+			->andReturn( $rows );
+
+		self::assertSame( [ $rows, 1 ], $this->database->paginate( 'donations', 99, 20 ) );
 	}
 
 	#[Test]
@@ -1192,7 +1226,7 @@ final class WpdbDatabaseTest extends WordPressTestCase {
 		$this->wpdb
 			->shouldReceive( 'prepare' )
 			->once()
-			->with( $sql, ...$args )
+			->with( ...array_map( self::identicalTo( ... ), [ $sql, ...$args ] ) )
 			->andReturn( 'prepared_query' );
 	}
 }

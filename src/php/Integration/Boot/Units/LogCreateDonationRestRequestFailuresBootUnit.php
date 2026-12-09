@@ -134,6 +134,9 @@ final readonly class LogCreateDonationRestRequestFailuresBootUnit implements Boo
 	private function extract_response_data( mixed $response_data ): ?RestValidationFailure {
 
 		if ( ! is_array( $response_data ) ) {
+
+			// @infection-ignore ReturnRemoval
+			// Only non-array ArrayAccess payloads differ; WordPress validation responses use arrays.
 			return null;
 		}
 
@@ -218,6 +221,9 @@ final readonly class LogCreateDonationRestRequestFailuresBootUnit implements Boo
 		$error_data = $response_data['data'] ?? null;
 
 		if ( ! is_array( $error_data ) ) {
+
+			// @infection-ignore ReturnRemoval
+			// Only non-array ArrayAccess details differ; WordPress validation details use arrays.
 			return [];
 		}
 

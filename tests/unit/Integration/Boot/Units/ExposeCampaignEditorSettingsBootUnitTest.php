@@ -13,7 +13,6 @@ use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaul
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
-use Fundrik\WordPress\Integration\Boot\BootUnitLogger;
 use Fundrik\WordPress\Integration\Boot\Units\ExposeCampaignEditorSettingsBootUnit;
 use Fundrik\WordPress\Integration\Helpers\CurrentAdminScreen;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
@@ -33,7 +32,6 @@ use Psr\Log\LoggerInterface;
 
 #[CoversClass( ExposeCampaignEditorSettingsBootUnit::class )]
 #[UsesClass( AdminSettingsReader::class )]
-#[UsesClass( BootUnitLogger::class )]
 #[UsesClass( CampaignDefaultAcceptsDonationsSetting::class )]
 #[UsesClass( CampaignDefaultHasTargetSetting::class )]
 #[UsesClass( CampaignPostTypeConfig::class )]
@@ -73,7 +71,6 @@ final class ExposeCampaignEditorSettingsBootUnitTest extends WordPressTestCase {
 		$this->boot_unit = new ExposeCampaignEditorSettingsBootUnit(
 			$this->hook_dispatcher,
 			$this->make_settings_reader(),
-			new BootUnitLogger( $psr_logger ),
 		);
 	}
 

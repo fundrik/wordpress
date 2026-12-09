@@ -33,6 +33,8 @@ final class FilterAllowedBlocksByPostTypeBootUnitTest extends WordPressTestCase 
 
 	private const string POST_TYPE = 'campaign';
 	private const string RESTRICTED_BLOCK = 'fundrik/restricted';
+	private const string SECOND_POST_TYPE = 'post';
+	private const string SECOND_RESTRICTED_BLOCK = 'fundrik/post-restricted';
 
 	private FilterAllowedBlocksByPostTypeBootUnit $boot_unit;
 	private AllowedBlockTypesAllFilterHookDispatcher $hook_dispatcher;
@@ -54,6 +56,7 @@ final class FilterAllowedBlocksByPostTypeBootUnitTest extends WordPressTestCase 
 			$this->wp_runtime,
 			new BootUnitLogger( $this->psr_logger ),
 			new PostTypeConfigFixture( self::POST_TYPE, [ self::RESTRICTED_BLOCK ] ),
+			new PostTypeConfigFixture( self::SECOND_POST_TYPE, [ self::SECOND_RESTRICTED_BLOCK ] ),
 		);
 	}
 
@@ -110,7 +113,7 @@ final class FilterAllowedBlocksByPostTypeBootUnitTest extends WordPressTestCase 
 		self::assertSame(
 			$expected,
 			$this->hook_dispatcher->dispatch(
-				[ self::RESTRICTED_BLOCK, 'core/paragraph' ],
+				[ self::RESTRICTED_BLOCK, self::SECOND_RESTRICTED_BLOCK, 'core/paragraph' ],
 				new WpBlockEditorContext( new WpPost( $post_type ) ),
 			),
 		);
@@ -152,8 +155,12 @@ final class FilterAllowedBlocksByPostTypeBootUnitTest extends WordPressTestCase 
 			self::POST_TYPE,
 			[ self::RESTRICTED_BLOCK, 'core/paragraph' ],
 		];
-		yield 'other post type' => [
-			'post',
+		yield 'second configured post type' => [
+			self::SECOND_POST_TYPE,
+			[ self::SECOND_RESTRICTED_BLOCK, 'core/paragraph' ],
+		];
+		yield 'unconfigured post type' => [
+			'page',
 			[ 'core/paragraph' ],
 		];
 	}

@@ -6,7 +6,6 @@ namespace Fundrik\WordPress\Tests\Integration\Boot\Units;
 
 use Brain\Monkey\Functions;
 use Fundrik\WordPress\Infrastructure\Logger;
-use Fundrik\WordPress\Integration\Boot\BootUnitLogger;
 use Fundrik\WordPress\Integration\Boot\Units\RegisterBlocksBootUnit;
 use Fundrik\WordPress\Integration\Helpers\PluginPath;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\BlockCategoriesAllFilterHookDispatcher;
@@ -23,7 +22,6 @@ use Psr\Log\LoggerInterface;
 
 #[CoversClass( RegisterBlocksBootUnit::class )]
 #[UsesClass( Logger::class )]
-#[UsesClass( BootUnitLogger::class )]
 #[UsesClass( PluginPath::class )]
 #[UsesClass( BlockCategoriesAllFilterHookDispatcher::class )]
 #[UsesClass( InitActionHookDispatcher::class )]
@@ -46,11 +44,7 @@ final class RegisterBlocksBootUnitTest extends WordPressTestCase {
 		$this->block_categories_hook = new BlockCategoriesAllFilterHookDispatcher(
 			new HookDispatcherLogger( $psr_logger ),
 		);
-		$this->boot_unit = new RegisterBlocksBootUnit(
-			$this->init_hook,
-			$this->block_categories_hook,
-			new BootUnitLogger( $psr_logger ),
-		);
+		$this->boot_unit = new RegisterBlocksBootUnit( $this->init_hook, $this->block_categories_hook );
 	}
 
 	#[Test]

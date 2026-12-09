@@ -11,7 +11,6 @@ use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Fundrik\WordPress\Integration\WpSchemaType;
 use InvalidArgumentException;
-use LogicException;
 use UnexpectedValueException;
 
 /**
@@ -135,8 +134,6 @@ final readonly class GatewaySettingsRegistrar {
 	 * @param GatewaySettingFieldInterface $field Gateway field definition.
 	 *
 	 * @return int|string|bool Current field value.
-	 *
-	 * @throws LogicException When the field type is unsupported.
 	 */
 	private function get_current_value( string $option_name, GatewaySettingFieldInterface $field ): int|string|bool {
 
@@ -145,9 +142,6 @@ final readonly class GatewaySettingsRegistrar {
 				WpSchemaType::Boolean => $this->option_reader->find_bool_option( $option_name ),
 				WpSchemaType::Integer => $this->option_reader->find_int_option( $option_name ),
 				WpSchemaType::String => $this->option_reader->find_string_option( $option_name ),
-				WpSchemaType::Number, WpSchemaType::Array, WpSchemaType::Object => throw new LogicException(
-					'Gateway settings do not support the configured schema type.',
-				),
 			} ?? $field->get_default_value();
 		} catch ( UnexpectedValueException ) {
 			return $field->get_default_value();
@@ -166,9 +160,6 @@ final readonly class GatewaySettingsRegistrar {
 	 *
 	 * @return int|string|bool Sanitized field value.
 	 *
-	 * @throws InvalidArgumentException When the value cannot be converted to the field type.
-	 * @throws LogicException When the field type is unsupported.
-	 *
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 	 */
 	private function sanitize_field_value(
@@ -183,9 +174,6 @@ final readonly class GatewaySettingsRegistrar {
 				WpSchemaType::Boolean => TypeCaster::to_bool( $value ),
 				WpSchemaType::Integer => TypeCaster::to_int( $value ),
 				WpSchemaType::String => TypeCaster::to_string( $value ),
-				WpSchemaType::Number, WpSchemaType::Array, WpSchemaType::Object => throw new LogicException(
-					'Gateway settings do not support the configured schema type.',
-				),
 			};
 		} catch ( InvalidArgumentException $exception ) {
 

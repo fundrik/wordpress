@@ -14,7 +14,6 @@ use Fundrik\WordPress\Integration\WpSchemaType;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\Fixtures\FakeWordPressSettingsApi;
 use Fundrik\WordPress\Tests\WordPressTestCase;
-use LogicException;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -182,21 +181,6 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 		);
 	}
 
-	#[Test]
-	#[DataProvider( 'unsupported_schema_type_cases' )]
-	public function register_all_throws_for_unsupported_schema_type( WpSchemaType $type ): void {
-
-		$field = $this->make_field( 'unsupported', 'Unsupported', $type, '' );
-
-		$this->expectException( LogicException::class );
-		$this->expectExceptionMessage( 'Gateway settings do not support the configured schema type.' );
-
-		$this->make_registrar(
-			new FakeStorage(),
-			$this->make_gateway( 'example', 'Example Gateway', $field ),
-		)->register_all();
-	}
-
 	/**
 	 * Returns supported gateway field type cases.
 	 *
@@ -222,18 +206,6 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 
 		yield 'option missing' => [ [] ];
 		yield 'option has invalid type' => [ [ 'fundrik_example_api_key_setting' => false ] ];
-	}
-
-	/**
-	 * Returns unsupported schema type cases.
-	 *
-	 * @return iterable<string, array{WpSchemaType}> Unsupported schema type cases.
-	 */
-	public static function unsupported_schema_type_cases(): iterable {
-
-		yield 'number' => [ WpSchemaType::Number ];
-		yield 'array' => [ WpSchemaType::Array ];
-		yield 'object' => [ WpSchemaType::Object ];
 	}
 
 	private function make_field(

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Integration\Boot\Units;
 
 use Fundrik\WordPress\Integration\Boot\BootUnitInterface;
-use Fundrik\WordPress\Integration\Boot\BootUnitLogger;
 use Fundrik\WordPress\Integration\Helpers\PluginPath;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\BlockCategoriesAllFilterHookDispatcher;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\InitActionHookDispatcher;
@@ -29,16 +28,11 @@ final readonly class RegisterBlocksBootUnit implements BootUnitInterface {
 	 * @param InitActionHookDispatcher $init_hook Dispatches the WordPress 'init' action to attached listeners.
 	 * @param BlockCategoriesAllFilterHookDispatcher $block_categories_hook Dispatches the block categories filter
 	 *                                                                      to attached listeners.
-	 * @param BootUnitLogger $logger Writes structured boot-unit logs.
 	 */
 	public function __construct(
 		private InitActionHookDispatcher $init_hook,
 		private BlockCategoriesAllFilterHookDispatcher $block_categories_hook,
-		private BootUnitLogger $logger,
-	) {
-
-		$this->logger->set_boot_unit_class( self::class );
-	}
+	) {}
 
 	/**
 	 * Attaches the block registration callback to the WordPress 'init' action.

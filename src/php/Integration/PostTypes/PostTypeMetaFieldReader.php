@@ -170,7 +170,6 @@ final class PostTypeMetaFieldReader {
 			WpSchemaType::Boolean => is_bool( $default ),
 			WpSchemaType::Integer => is_int( $default ),
 			WpSchemaType::String => is_string( $default ),
-			default => false,
 		};
 
 		if ( $is_valid ) {

@@ -28,7 +28,7 @@ final readonly class PaymentGatewaySetting implements AdminSettingInterface {
 	/**
 	 * Gateway instances.
 	 *
-	 * @var list<GatewayInterface>
+	 * @var array<GatewayInterface>
 	 */
 	private array $gateways;
 
@@ -43,7 +43,7 @@ final readonly class PaymentGatewaySetting implements AdminSettingInterface {
 		GatewayInterface ...$gateways,
 	) {
 
-		$this->gateways = array_values( $gateways );
+		$this->gateways = $gateways;
 	}
 
 	/**
@@ -188,7 +188,7 @@ final readonly class PaymentGatewaySetting implements AdminSettingInterface {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return list<string> Gateway IDs.
+	 * @return array<string> Gateway IDs.
 	 */
 	private function get_gateway_ids(): array {
 

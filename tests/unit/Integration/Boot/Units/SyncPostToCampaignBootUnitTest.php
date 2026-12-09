@@ -8,6 +8,7 @@ use Brain\Monkey\Functions;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Campaigns\Application\Services\CampaignCommandService;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\ChangeCampaignTarget\ChangeCampaignTargetHandler;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\CreateCampaign\CreateCampaignException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\CreateCampaign\CreateCampaignHandler;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\DeleteCampaign\DeleteCampaignException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\DeleteCampaign\DeleteCampaignHandler;
@@ -16,6 +17,7 @@ use Fundrik\Core\Components\Campaigns\Application\UseCases\EnableCampaignDonatio
 use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdHandler;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\RenameCampaign\RenameCampaignHandler;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\SyncCampaignFromSnapshot\SyncCampaignFromSnapshotException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\SyncCampaignFromSnapshot\SyncCampaignFromSnapshotHandler;
 use Fundrik\Core\Components\Campaigns\Domain\Campaign;
 use Fundrik\Core\Components\Campaigns\Domain\CampaignFactory;
@@ -361,6 +363,75 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function sync_campaign_after_rest_save_logs_invalid_domain_version(): void {
+
+		$this->expect_default_campaign_meta( 24 );
+
+		$this->psr_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Campaign synchronization after REST save failed: payload is not usable.',
+				[
+					'service_class' => SyncPostToCampaignBootUnit::class,
+					'logger_class' => BootUnitLogger::class,
+					'component' => 'boot_units',
+					'layer' => 'integration',
+					'system' => 'wordpress',
+					'post_id' => 24,
+				],
+			);
+
+		Functions\expect( 'fundrik_set_failure_message' )
+			->once()
+			->with( 'Entity version must be a positive integer. Given: 0.' );
+
+		$this->rest_after_insert_hook->dispatch(
+			$this->make_post( 24, post_type: CampaignPostTypeConfig::ID ),
+			$this->make_after_insert_request( 0 ),
+			false,
+		);
+	}
+
+	#[Test]
+	public function sync_campaign_after_rest_save_logs_invalid_post_meta_type(): void {
+
+		Functions\expect( 'metadata_exists' )
+			->once()
+			->with( 'post', 25, CampaignPostTypeConfig::META_ACCEPTS_DONATIONS )
+			->andReturn( true );
+		Functions\expect( 'get_post_meta' )
+			->once()
+			->with( 25, CampaignPostTypeConfig::META_ACCEPTS_DONATIONS, true )
+			->andReturn( 'invalid' );
+
+		$this->psr_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Campaign synchronization after REST save failed: payload is not usable.',
+				[
+					'service_class' => SyncPostToCampaignBootUnit::class,
+					'logger_class' => BootUnitLogger::class,
+					'component' => 'boot_units',
+					'layer' => 'integration',
+					'system' => 'wordpress',
+					'post_id' => 25,
+				],
+			);
+
+		Functions\expect( 'fundrik_set_failure_message' )
+			->once()
+			->with( 'Post meta "fundrik_campaign_accepts_donations" must be bool. Given: string.' );
+
+		$this->rest_after_insert_hook->dispatch(
+			$this->make_post( 25, post_type: CampaignPostTypeConfig::ID ),
+			$this->make_after_insert_request( 3 ),
+			false,
+		);
+	}
+
+	#[Test]
 	public function sync_campaign_after_rest_save_logs_synchronization_failure(): void {
 
 		$this->expect_default_campaign_meta( 22 );
@@ -391,6 +462,96 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$this->rest_after_insert_hook->dispatch(
 			$this->make_post( 22, post_type: CampaignPostTypeConfig::ID ),
+			$this->make_after_insert_request( 3 ),
+			false,
+		);
+	}
+
+	#[Test]
+	public function sync_campaign_after_rest_save_logs_creation_failure(): void {
+
+		$this->expect_default_campaign_meta( 26 );
+
+		$this->campaign_repository
+			->shouldReceive( 'find_by_id' )
+			->once()
+			->with( $this->matches_campaign_id( 26 ) )
+			->andReturn( null );
+		$this->campaign_repository
+			->shouldReceive( 'insert' )
+			->once()
+			->with( Mockery::type( Campaign::class ) )
+			->andThrow( new FakeCampaignRepositoryException( 'Database failed.' ) );
+
+		$this->psr_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Campaign synchronization after REST save failed.',
+				Mockery::on(
+					static fn ( array $context ): bool => $context['service_class'] === SyncPostToCampaignBootUnit::class
+						&& $context['post_id'] === 26
+						&& $context['campaign_id'] === 26
+						&& $context['version'] === 1
+						&& $context['exception'] instanceof CreateCampaignException,
+				),
+			);
+
+		Functions\expect( 'fundrik_set_failure_message' )
+			->once()
+			->with( 'Failed to create campaign "26".' );
+
+		$this->rest_after_insert_hook->dispatch(
+			$this->make_post( 26, post_type: CampaignPostTypeConfig::ID ),
+			$this->make_after_insert_request( 1 ),
+			true,
+		);
+	}
+
+	#[Test]
+	public function sync_campaign_after_rest_save_logs_snapshot_synchronization_failure(): void {
+
+		$this->expect_default_campaign_meta( 27 );
+
+		$persisted = $this->make_campaign(
+			id: 27,
+			version: 3,
+			title: 'Persisted campaign',
+			accepts_donations: true,
+			target_amount: null,
+		);
+
+		$this->campaign_repository
+			->shouldReceive( 'find_by_id' )
+			->twice()
+			->with( $this->matches_campaign_id( 27 ) )
+			->andReturn( $persisted );
+		$this->campaign_repository
+			->shouldReceive( 'update' )
+			->once()
+			->with( Mockery::type( Campaign::class ) )
+			->andThrow( new FakeCampaignRepositoryException( 'Database failed.' ) );
+
+		$this->psr_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Campaign synchronization after REST save failed.',
+				Mockery::on(
+					static fn ( array $context ): bool => $context['service_class'] === SyncPostToCampaignBootUnit::class
+						&& $context['post_id'] === 27
+						&& $context['campaign_id'] === 27
+						&& $context['version'] === 3
+						&& $context['exception'] instanceof SyncCampaignFromSnapshotException,
+				),
+			);
+
+		Functions\expect( 'fundrik_set_failure_message' )
+			->once()
+			->with( 'Failed to sync campaign "27".' );
+
+		$this->rest_after_insert_hook->dispatch(
+			$this->make_post( 27, title: 'Saved campaign', post_type: CampaignPostTypeConfig::ID ),
 			$this->make_after_insert_request( 3 ),
 			false,
 		);

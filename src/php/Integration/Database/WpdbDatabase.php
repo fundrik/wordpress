@@ -126,7 +126,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					'Failed to fetch row from table "%s" by column "%s" and value "%s".',
 					$table,
 					$column,
-					$value === null ? 'NULL' : (string) $value,
+					$value ?? 'NULL',
 				),
 			);
 		}
@@ -260,7 +260,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					'Failed to fetch rows from table "%s" by column "%s" and value "%s".',
 					$table,
 					$column,
-					$value === null ? 'NULL' : (string) $value,
+					$value ?? 'NULL',
 				),
 			);
 		}
@@ -322,7 +322,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 		}
 
 		$total_pages = (int) ceil( $total_items / $per_page );
-		$page = min( $page, max( 1, $total_pages ) );
+		$page = min( $page, $total_pages );
 		$offset = ( $page - 1 ) * $per_page;
 
 		$sql = 'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d';
@@ -454,7 +454,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					'Failed to check row existence for table "%s", column "%s", value "%s".',
 					$table,
 					$column,
-					$value === null ? 'NULL' : (string) $value,
+					$value ?? 'NULL',
 				),
 			);
 		}
