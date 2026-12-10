@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Integration\HookDispatchers\Dispatchers;
 
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherInterface;
-use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherLogger;
 use Override;
 use Throwable;
 
@@ -26,21 +25,6 @@ final class EnqueueBlockEditorAssetsActionHookDispatcher implements HookDispatch
 	 * @var list<callable>
 	 */
 	private array $listeners = [];
-
-	/**
-	 * Constructor.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param HookDispatcherLogger $logger Writes structured log entries for this hook.
-	 */
-	public function __construct(
-		private readonly HookDispatcherLogger $logger,
-	) {
-
-		$this->logger->set_hook_name( self::HOOK_NAME );
-		$this->logger->set_hook_dispatcher_class( self::class );
-	}
 
 	/**
 	 * Attaches the given listener to the hook.
@@ -82,7 +66,6 @@ final class EnqueueBlockEditorAssetsActionHookDispatcher implements HookDispatch
 
 			// Listener exceptions must be logged in listener/BootUnit to avoid duplicate logs here.
 			fundrik_set_failure_message( $e->getMessage() );
-			return;
 		}
 	}
 }

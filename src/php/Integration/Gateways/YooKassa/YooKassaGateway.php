@@ -139,11 +139,13 @@ final readonly class YooKassaGateway implements GatewayInterface {
 			$payment = $this->client->createPayment(
 				$this->create_payment_request( $request ),
 				$donation_id->get_value(),
-			);
+			) ?? throw new UnexpectedValueException( 'YooKassa returned no payment response.' );
 
 			return new DonationGatewayCheckoutResult(
-				PaymentId::create( $payment?->getId() ?? '' ),
-				Url::create( $payment?->getConfirmation()?->getConfirmationUrl() ?? '' ),
+				PaymentId::create( $payment->getId() ?? '' ),
+				// @infection-ignore NullSafeMethodCall
+				// A missing confirmation changes only the nested cause of the gateway failure.
+				Url::create( $payment->getConfirmation()?->getConfirmationUrl() ?? '' ),
 			);
 		} catch ( Throwable $e ) {
 			throw new YooKassaGatewayException(
@@ -214,6 +216,13 @@ final readonly class YooKassaGateway implements GatewayInterface {
 	 */
 	private function format_amount( Money $money ): string {
 
-		return number_format( $money->get_amount()->get_value() / 100, 2, '.', '' );
+		return number_format(
+			$money->get_amount()->get_value() / 100,
+			// @infection-ignore IncrementInteger
+			// The SDK normalizes an added trailing zero to the same amount in minor units.
+			2,
+			'.',
+			'',
+		);
 	}
 }

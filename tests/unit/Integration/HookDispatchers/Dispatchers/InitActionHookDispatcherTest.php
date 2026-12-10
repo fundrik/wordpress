@@ -7,21 +7,14 @@ namespace Fundrik\WordPress\Tests\Integration\HookDispatchers\Dispatchers;
 use ArrayObject;
 use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
-use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\InitActionHookDispatcher;
-use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherLogger;
 use Fundrik\WordPress\Tests\WordPressTestCase;
-use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\Attributes\UsesClass;
-use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 #[CoversClass( InitActionHookDispatcher::class )]
-#[UsesClass( Logger::class )]
-#[UsesClass( HookDispatcherLogger::class )]
 final class InitActionHookDispatcherTest extends WordPressTestCase {
 
 	private const string HOOK_NAME = 'init';
@@ -33,9 +26,7 @@ final class InitActionHookDispatcherTest extends WordPressTestCase {
 
 		parent::setUp();
 
-		$this->dispatcher = new InitActionHookDispatcher(
-			new HookDispatcherLogger( Mockery::mock( LoggerInterface::class ) ),
-		);
+		$this->dispatcher = new InitActionHookDispatcher();
 	}
 
 	#[Test]

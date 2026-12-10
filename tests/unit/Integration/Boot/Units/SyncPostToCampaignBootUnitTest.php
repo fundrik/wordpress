@@ -120,9 +120,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$this->rest_pre_insert_hook = new RestPreInsertCampaignFilterHookDispatcher( $this->make_hook_logger() );
 		$this->rest_prepare_hook = new RestPrepareCampaignFilterHookDispatcher( $this->make_hook_logger() );
-		$this->enqueue_block_editor_assets_hook = new EnqueueBlockEditorAssetsActionHookDispatcher(
-			$this->make_hook_logger(),
-		);
+		$this->enqueue_block_editor_assets_hook = new EnqueueBlockEditorAssetsActionHookDispatcher();
 		$this->rest_after_insert_hook = new RestAfterInsertCampaignActionHookDispatcher( $this->make_hook_logger() );
 		$this->delete_post_hook = new DeletePostActionHookDispatcher( $this->make_hook_logger() );
 

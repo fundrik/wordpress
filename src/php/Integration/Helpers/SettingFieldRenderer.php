@@ -159,7 +159,7 @@ final readonly class SettingFieldRenderer {
 		$attributes = '';
 
 		if ( $min !== null ) {
-			$attributes .= sprintf( ' min="%d"', $min );
+			$attributes = sprintf( ' min="%d"', $min );
 		}
 
 		if ( $max !== null ) {

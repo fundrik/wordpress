@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Tests\Integration\Boot\Units;
 
 use Brain\Monkey\Functions;
-use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CampaignSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\DonationFormSettingsGroup;
@@ -18,17 +17,14 @@ use Fundrik\WordPress\Integration\Helpers\CurrentAdminScreen;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\EnqueueBlockEditorAssetsActionHookDispatcher;
-use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherLogger;
 use Fundrik\WordPress\Integration\PostTypes\Configs\CampaignPostTypeConfig;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\Fixtures\WordPress\WpScreen;
 use Fundrik\WordPress\Tests\WordPressTestCase;
-use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
-use Psr\Log\LoggerInterface;
 
 #[CoversClass( ExposeCampaignEditorSettingsBootUnit::class )]
 #[UsesClass( AdminSettingsReader::class )]
@@ -41,8 +37,6 @@ use Psr\Log\LoggerInterface;
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
 #[UsesClass( DonationFormSettingsGroup::class )]
 #[UsesClass( EnqueueBlockEditorAssetsActionHookDispatcher::class )]
-#[UsesClass( HookDispatcherLogger::class )]
-#[UsesClass( Logger::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SettingOptionName::class )]
 final class ExposeCampaignEditorSettingsBootUnitTest extends WordPressTestCase {
@@ -56,10 +50,7 @@ final class ExposeCampaignEditorSettingsBootUnitTest extends WordPressTestCase {
 
 		parent::setUp();
 
-		$psr_logger = Mockery::mock( LoggerInterface::class );
-		$this->hook_dispatcher = new EnqueueBlockEditorAssetsActionHookDispatcher(
-			new HookDispatcherLogger( $psr_logger ),
-		);
+		$this->hook_dispatcher = new EnqueueBlockEditorAssetsActionHookDispatcher();
 		$this->storage = new FakeStorage(
 			[
 				'fundrik_donation_form_default_amount_setting' => 25,

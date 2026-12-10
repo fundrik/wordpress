@@ -9,7 +9,6 @@ use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Integration\Boot\BootUnitLogger;
 use Fundrik\WordPress\Integration\Boot\Units\RegisterPostTypesBootUnit;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\InitActionHookDispatcher;
-use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherLogger;
 use Fundrik\WordPress\Integration\PostTypes\PostTypeMetaFieldReader;
 use Fundrik\WordPress\Integration\PostTypes\PostTypeRegistrar;
 use Fundrik\WordPress\Tests\Fixtures\PostTypes\PostTypeConfigFixture;
@@ -28,7 +27,6 @@ use stdClass;
 #[UsesClass( Logger::class )]
 #[UsesClass( BootUnitLogger::class )]
 #[UsesClass( InitActionHookDispatcher::class )]
-#[UsesClass( HookDispatcherLogger::class )]
 #[UsesClass( PostTypeMetaFieldReader::class )]
 #[UsesClass( PostTypeRegistrar::class )]
 final class RegisterPostTypesBootUnitTest extends WordPressTestCase {
@@ -43,9 +41,7 @@ final class RegisterPostTypesBootUnitTest extends WordPressTestCase {
 		parent::setUp();
 
 		$this->psr_logger = Mockery::mock( LoggerInterface::class );
-		$this->init_hook = new InitActionHookDispatcher(
-			new HookDispatcherLogger( $this->psr_logger ),
-		);
+		$this->init_hook = new InitActionHookDispatcher();
 		$this->boot_unit = new RegisterPostTypesBootUnit(
 			$this->init_hook,
 			new PostTypeRegistrar( new PostTypeMetaFieldReader() ),

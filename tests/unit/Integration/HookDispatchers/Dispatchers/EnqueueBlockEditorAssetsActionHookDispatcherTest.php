@@ -7,21 +7,14 @@ namespace Fundrik\WordPress\Tests\Integration\HookDispatchers\Dispatchers;
 use ArrayObject;
 use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
-use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\EnqueueBlockEditorAssetsActionHookDispatcher;
-use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherLogger;
 use Fundrik\WordPress\Tests\WordPressTestCase;
-use Mockery;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\Attributes\UsesClass;
-use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 #[CoversClass( EnqueueBlockEditorAssetsActionHookDispatcher::class )]
-#[UsesClass( Logger::class )]
-#[UsesClass( HookDispatcherLogger::class )]
 final class EnqueueBlockEditorAssetsActionHookDispatcherTest extends WordPressTestCase {
 
 	private const string HOOK_NAME = 'enqueue_block_editor_assets';
@@ -33,9 +26,7 @@ final class EnqueueBlockEditorAssetsActionHookDispatcherTest extends WordPressTe
 
 		parent::setUp();
 
-		$this->dispatcher = new EnqueueBlockEditorAssetsActionHookDispatcher(
-			new HookDispatcherLogger( Mockery::mock( LoggerInterface::class ) ),
-		);
+		$this->dispatcher = new EnqueueBlockEditorAssetsActionHookDispatcher();
 	}
 
 	#[Test]

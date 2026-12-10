@@ -17,7 +17,6 @@ use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\AdminInitActionHookDispatcher;
 use Fundrik\WordPress\Integration\HookDispatchers\Dispatchers\AdminMenuActionHookDispatcher;
-use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherLogger;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Mockery;
@@ -38,7 +37,6 @@ use RuntimeException;
 #[UsesClass( BootUnitLogger::class )]
 #[UsesClass( AdminInitActionHookDispatcher::class )]
 #[UsesClass( AdminMenuActionHookDispatcher::class )]
-#[UsesClass( HookDispatcherLogger::class )]
 final class InitializeFundrikAdminBootUnitTest extends WordPressTestCase {
 
 	private LoggerInterface&MockInterface $psr_logger;
@@ -54,12 +52,8 @@ final class InitializeFundrikAdminBootUnitTest extends WordPressTestCase {
 
 		$this->psr_logger = Mockery::mock( LoggerInterface::class );
 
-		$this->admin_init_hook = new AdminInitActionHookDispatcher(
-			new HookDispatcherLogger( $this->psr_logger ),
-		);
-		$this->admin_menu_hook = new AdminMenuActionHookDispatcher(
-			new HookDispatcherLogger( $this->psr_logger ),
-		);
+		$this->admin_init_hook = new AdminInitActionHookDispatcher();
+		$this->admin_menu_hook = new AdminMenuActionHookDispatcher();
 		$this->option_reader = new OptionReader( new FakeStorage() );
 	}
 

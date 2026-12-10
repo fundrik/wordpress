@@ -113,7 +113,8 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 
 		yield 'missing shop ID' => [ '', 'secret-key' ];
 		yield 'missing secret key' => [ 'shop-id', '' ];
-		yield 'whitespace credential' => [ '  ', 'secret-key' ];
+		yield 'whitespace shop ID' => [ '  ', 'secret-key' ];
+		yield 'whitespace secret key' => [ 'shop-id', '   ' ];
 	}
 
 	#[Test]
@@ -193,7 +194,7 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 		self::assertSame( 'Donation for campaign "Campaign"', $payment_request->getDescription() );
 
 		$amount = $payment_request->getAmount();
-		self::assertSame( '12.50', $amount?->getValue() );
+		self::assertSame( '12.34', $amount?->getValue() );
 		self::assertSame( 'RUB', $amount?->getCurrency() );
 
 		$request_confirmation = $payment_request->getConfirmation();
@@ -279,7 +280,7 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 		return new DonationGatewayCheckoutRequest(
 			EntityId::create( '123e4567-e89b-42d3-a456-426614174001' ),
 			EntityId::create( 901 ),
-			Money::create( 1_250, 'RUB' ),
+			Money::create( 1_234, 'RUB' ),
 			'Donation for campaign "Campaign"',
 			Url::create( 'https://example.test/success' ),
 			Url::create( 'https://example.test/cancel' ),

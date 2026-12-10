@@ -38,9 +38,7 @@ final class RegisterBlocksBootUnitTest extends WordPressTestCase {
 		parent::setUp();
 
 		$psr_logger = Mockery::mock( LoggerInterface::class );
-		$this->init_hook = new InitActionHookDispatcher(
-			new HookDispatcherLogger( $psr_logger ),
-		);
+		$this->init_hook = new InitActionHookDispatcher();
 		$this->block_categories_hook = new BlockCategoriesAllFilterHookDispatcher(
 			new HookDispatcherLogger( $psr_logger ),
 		);
