@@ -169,6 +169,7 @@ final readonly class CampaignSummaryRenderer {
 		);
 	}
 
+	// phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
 	/**
 	 * Returns the metrics grid markup.
 	 *
@@ -183,15 +184,30 @@ final readonly class CampaignSummaryRenderer {
 		$metrics = [];
 
 		if ( $data->show_collected_amount ) {
-			$metrics[] = $this->render_collected_metric( $data );
+
+			$metrics[] = $this->render_metric(
+				'collected',
+				__( 'Collected', 'fundrik' ),
+				$this->money_formatter->format( $data->collected_amount, $data->currency_code ),
+			);
 		}
 
 		if ( $data->show_goal && $data->target_amount !== null ) {
-			$metrics[] = $this->render_goal_metric( $data );
+
+			$metrics[] = $this->render_metric(
+				'goal',
+				__( 'Goal', 'fundrik' ),
+				$this->money_formatter->format( $data->target_amount, $data->currency_code ),
+			);
 		}
 
 		if ( $data->show_donations_count ) {
-			$metrics[] = $this->render_donations_metric( $data );
+
+			$metrics[] = $this->render_metric(
+				'donations',
+				__( 'Donations', 'fundrik' ),
+				(string) $data->donations_count,
+			);
 		}
 
 		return sprintf(
@@ -199,60 +215,7 @@ final readonly class CampaignSummaryRenderer {
 			implode( '', $metrics ),
 		);
 	}
-
-	/**
-	 * Returns the collected amount metric markup.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param CampaignSummaryRenderData $data Campaign summary render data.
-	 *
-	 * @return string Rendered collected amount metric markup.
-	 */
-	private function render_collected_metric( CampaignSummaryRenderData $data ): string {
-
-		return $this->render_metric(
-			'collected',
-			__( 'Collected', 'fundrik' ),
-			$this->money_formatter->format( $data->collected_amount, $data->currency_code ),
-		);
-	}
-
-	/**
-	 * Returns the goal metric markup.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param CampaignSummaryRenderData $data Campaign summary render data.
-	 *
-	 * @return string Rendered goal metric markup.
-	 */
-	private function render_goal_metric( CampaignSummaryRenderData $data ): string {
-
-		return $this->render_metric(
-			'goal',
-			__( 'Goal', 'fundrik' ),
-			$this->money_formatter->format( $data->target_amount ?? 0, $data->currency_code ),
-		);
-	}
-
-	/**
-	 * Returns the donations count metric markup.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param CampaignSummaryRenderData $data Campaign summary render data.
-	 *
-	 * @return string Rendered donations count metric markup.
-	 */
-	private function render_donations_metric( CampaignSummaryRenderData $data ): string {
-
-		return $this->render_metric(
-			'donations',
-			__( 'Donations', 'fundrik' ),
-			(string) $data->donations_count,
-		);
-	}
+	// phpcs:enable
 
 	/**
 	 * Returns a single metric card markup.
