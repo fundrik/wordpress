@@ -11,7 +11,7 @@
 		"wp-env:start": "cross-env WP_ENV_HOME=.tmp/wp-env wp-env start",
 		"wp-env:stop": "cross-env WP_ENV_HOME=.tmp/wp-env wp-env stop",
 		"wp-env:destroy": "cross-env WP_ENV_HOME=.tmp/wp-env wp-env destroy",
-		"test:integration": "npm run wp-env:start && cross-env WP_ENV_HOME=.tmp/wp-env wp-env run tests-cli --env-cwd=wp-content/plugins/fundrik vendor/bin/phpunit -c phpunit.integration.xml",
+		"test:integration": "npm run wp-env:start && cross-env WP_ENV_HOME=.tmp/wp-env node scripts/run-integration-tests.mjs",
 		"test:e2e": "npm run build && playwright test",
 		"test:e2e:headed": "npm run build && playwright test --headed",
 		"test:e2e:ui": "npm run build && playwright test --ui",
