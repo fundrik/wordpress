@@ -64,6 +64,16 @@ final class PostTypeMetaFieldReaderTest extends FundrikTestCase {
 	}
 
 	#[Test]
+	public function get_meta_fields_reuses_cached_definitions_for_same_config_class(): void {
+
+		$config = new MetaFieldsPostTypeConfig();
+		$first = $this->reader->get_meta_fields( $config );
+
+		self::assertNotEmpty( $first );
+		self::assertSame( $first, $this->reader->get_meta_fields( $config ) );
+	}
+
+	#[Test]
 	public function get_meta_fields_returns_empty_array_when_no_fields_are_declared(): void {
 
 		self::assertSame(

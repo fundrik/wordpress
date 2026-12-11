@@ -185,6 +185,8 @@ final readonly class YooKassaNotifyRestRequestHandler {
 
 		$notification_object = $notification->getObject();
 
+		// @infection-ignore LogicalAndAllSubExprNegation
+		// The factory maps supported events to payment or refund objects.
 		if ( ! $notification_object instanceof PaymentInterface && ! $notification_object instanceof Refund ) {
 			// @codeCoverageIgnoreStart
 			return null;

@@ -104,13 +104,10 @@ final class RestAfterInsertCampaignActionHookDispatcher implements HookDispatche
 
 			$this->logger->log_invalid_input( $e );
 			fundrik_set_failure_message( $e->getMessage() );
-			return;
-
 		} catch ( Throwable $e ) {
 
 			// Listener exceptions must be logged in listener/BootUnit to avoid duplicate logs here.
 			fundrik_set_failure_message( $e->getMessage() );
-			return;
 		}
 	}
 

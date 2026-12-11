@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\ReadModels;
 
+use InvalidArgumentException;
+
 /**
  * Represents a paginated list of donation rows for the admin donations list.
  *
@@ -24,13 +26,22 @@ final readonly class PaginatedDonationsAdminList {
 	 * @param int $total Total number of rows.
 	 *
 	 * @phpstan-param list<DonationAdminListItem> $items
+	 *
+	 * @throws InvalidArgumentException When items per page is not positive.
 	 */
 	public function __construct(
 		private array $items,
 		private int $page,
 		private int $per_page,
 		private int $total,
-	) {}
+	) {
+
+		if ( $per_page <= 0 ) {
+			throw new InvalidArgumentException(
+				sprintf( 'Items per page must be a positive integer. Given: %d.', $per_page ),
+			);
+		}
+	}
 
 	/**
 	 * Returns the donation rows.
@@ -88,10 +99,6 @@ final readonly class PaginatedDonationsAdminList {
 	 * @return int Total number of pages.
 	 */
 	public function get_total_pages(): int {
-
-		if ( $this->total === 0 ) {
-			return 0;
-		}
 
 		return (int) ceil( $this->total / $this->per_page );
 	}

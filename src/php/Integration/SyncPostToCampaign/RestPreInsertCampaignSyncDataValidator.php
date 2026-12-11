@@ -78,7 +78,7 @@ final readonly class RestPreInsertCampaignSyncDataValidator {
 			'fundrik_campaign_validation_failed',
 			sprintf(
 				'Target amount must be positive when targeting is enabled. Given: %s.',
-				$data->target_amount === null ? 'null' : (string) $data->target_amount,
+				$data->target_amount === null ? 'null' : $data->target_amount,
 			),
 			[ 'status' => 422 ],
 		);

@@ -87,7 +87,7 @@ final readonly class RestPreInsertCampaignSyncDataExtractor {
 			);
 			// phpcs:enable SlevomatCodingStandard.Functions.RequireMultiLineCall.RequiredMultiLineCall, SlevomatCodingStandard.Files.LineLength.LineTooLong
 
-		} catch ( ArrayExtractionException | FundrikDomainException | InvalidArgumentException $e ) {
+		} catch ( FundrikDomainException | InvalidArgumentException $e ) {
 
 			return new WP_Error(
 				'fundrik_campaign_invalid_payload',

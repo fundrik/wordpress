@@ -243,7 +243,7 @@ final readonly class DonationsAdminListService {
 				'system' => 'wordpress',
 				'operation' => 'normalize_campaign_id',
 				'outcome' => 'invalid',
-				'donation_id' => (string) $donation->get_id(),
+				'donation_id' => $donation->get_id(),
 				'campaign_id' => $donation->get_campaign_id(),
 			],
 		);
@@ -268,7 +268,7 @@ final readonly class DonationsAdminListService {
 				'system' => 'wordpress',
 				'operation' => 'resolve_campaign',
 				'outcome' => 'missing',
-				'donation_id' => (string) $donation->get_id(),
+				'donation_id' => $donation->get_id(),
 				'campaign_id' => $campaign_id,
 			],
 		);

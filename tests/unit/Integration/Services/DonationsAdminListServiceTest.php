@@ -204,6 +204,42 @@ final class DonationsAdminListServiceTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function paginate_keeps_valid_row_after_rows_with_invalid_ids(): void {
+
+		$this->expect_donation_page(
+			[
+				$this->make_core_donation_read_model( id: 123, campaign_id: 7 ),
+				$this->make_core_donation_read_model( id: self::FIRST_DONATION_ID, campaign_id: '7' ),
+				$this->make_core_donation_read_model( id: self::SECOND_DONATION_ID, campaign_id: 7 ),
+			],
+		);
+		$this->expect_campaign_lookup(
+			[ 7 ],
+			[ $this->make_core_campaign_read_model( id: 7 ) ],
+		);
+		$this->expect_error_log(
+			message: 'Donation row skipped because donation ID is invalid.',
+			operation: 'normalize_donation_id',
+			outcome: 'invalid',
+			extra_context: [ 'donation_id' => 123 ],
+		);
+		$this->expect_error_log(
+			message: 'Donation row skipped because campaign ID is invalid.',
+			operation: 'normalize_campaign_id',
+			outcome: 'invalid',
+			extra_context: [
+				'donation_id' => self::FIRST_DONATION_ID,
+				'campaign_id' => '7',
+			],
+		);
+
+		$result = $this->service->paginate( 1, 20 );
+
+		self::assertCount( 1, $result->get_items() );
+		self::assertSame( self::SECOND_DONATION_ID, $result->get_items()[0]->get_id() );
+	}
+
+	#[Test]
 	public function paginate_skips_row_and_logs_error_when_campaign_is_missing(): void {
 
 		$this->expect_donation_page(
@@ -232,6 +268,31 @@ final class DonationsAdminListServiceTest extends WordPressTestCase {
 		$result = $this->service->paginate( 1, 20 );
 
 		self::assertSame( [], $result->get_items() );
+	}
+
+	#[Test]
+	public function paginate_keeps_valid_row_after_campaign_is_missing(): void {
+
+		$this->expect_donation_page(
+			[
+				$this->make_core_donation_read_model( id: self::FIRST_DONATION_ID, campaign_id: 7 ),
+				$this->make_core_donation_read_model( id: self::SECOND_DONATION_ID, campaign_id: 8 ),
+			],
+		);
+		$this->expect_campaign_lookup(
+			[ 7, 8 ],
+			[
+				$this->make_core_campaign_read_model( id: '7' ),
+				$this->make_core_campaign_read_model( id: 8, title: 'Campaign 8' ),
+			],
+		);
+		$this->expect_missing_campaign_log();
+
+		$result = $this->service->paginate( 1, 20 );
+
+		self::assertCount( 1, $result->get_items() );
+		self::assertSame( self::SECOND_DONATION_ID, $result->get_items()[0]->get_id() );
+		self::assertSame( 'Campaign 8', $result->get_items()[0]->get_campaign_title() );
 	}
 
 	/**

@@ -133,6 +133,8 @@ final class CampaignLookupServiceTest extends WordPressTestCase {
 		$result = $this->service->get( self::CAMPAIGN_ID );
 
 		self::assertEquals( $expected, $result );
+		self::assertNull( $result?->get_permalink() );
+		self::assertNull( $result?->get_featured_image_id() );
 	}
 
 	#[Test]

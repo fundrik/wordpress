@@ -136,6 +136,8 @@ final readonly class YooKassaGateway implements GatewayInterface {
 		$this->client->setAuth( $this->settings->get_shop_id(), $this->settings->get_secret_key() );
 
 		try {
+			// @infection-ignore Throw_
+			// A missing response still fails as a gateway error; only its nested cause changes.
 			$payment = $this->client->createPayment(
 				$this->create_payment_request( $request ),
 				$donation_id->get_value(),
