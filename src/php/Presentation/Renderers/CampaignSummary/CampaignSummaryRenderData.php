@@ -8,8 +8,6 @@ namespace Fundrik\WordPress\Presentation\Renderers\CampaignSummary;
  * Represents raw data for the campaign summary markup.
  *
  * @since 1.0.0
- *
- * @internal
  */
 final readonly class CampaignSummaryRenderData {
 

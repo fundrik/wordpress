@@ -12,6 +12,8 @@ use Fundrik\WordPress\Integration\WpSchemaType;
  * @template TValue of int|string|bool = int|string|bool
  *
  * @since 1.0.0
+ *
+ * @internal
  */
 interface GatewaySettingFieldInterface {
 

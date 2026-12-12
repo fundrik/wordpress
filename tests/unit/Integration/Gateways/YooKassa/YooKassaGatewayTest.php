@@ -199,15 +199,13 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 
 		$request_confirmation = $payment_request->getConfirmation();
 		self::assertSame( 'redirect', $request_confirmation?->getType() );
-		self::assertSame( 'https://example.test/success', $request_confirmation?->getReturnUrl() );
+		self::assertSame( 'https://example.test/return', $request_confirmation?->getReturnUrl() );
 
 		$metadata = $payment_request->getMetadata();
 		self::assertSame(
 			[
 				'donation_id' => '123e4567-e89b-42d3-a456-426614174001',
 				'campaign_id' => 901,
-				'success_url' => 'https://example.test/success',
-				'cancel_url' => 'https://example.test/cancel',
 			],
 			$metadata?->toArray(),
 		);
@@ -282,7 +280,7 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 			EntityId::create( 901 ),
 			Money::create( 1_234, 'RUB' ),
 			'Donation for campaign "Campaign"',
-			Url::create( 'https://example.test/success' ),
+			Url::create( 'https://example.test/return' ),
 			Url::create( 'https://example.test/cancel' ),
 		);
 	}

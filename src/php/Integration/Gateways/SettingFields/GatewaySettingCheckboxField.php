@@ -14,6 +14,8 @@ use Override;
  * @implements GatewaySettingFieldInterface<bool>
  *
  * @since 1.0.0
+ *
+ * @internal
  */
 final readonly class GatewaySettingCheckboxField implements GatewaySettingFieldInterface {
 

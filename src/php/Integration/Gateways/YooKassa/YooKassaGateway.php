@@ -186,8 +186,6 @@ final readonly class YooKassaGateway implements GatewayInterface {
 				[
 					'donation_id' => $request->get_donation_id()->get_value(),
 					'campaign_id' => $request->get_campaign_id()->get_value(),
-					'success_url' => $request->get_success_url()->get_value(),
-					'cancel_url' => $request->get_cancel_url()->get_value(),
 				],
 			)
 			->setAmount( $this->format_amount( $money ), $money->get_currency()->get_code() )

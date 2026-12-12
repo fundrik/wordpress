@@ -15,8 +15,7 @@ use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\DonationFormSettingsGroup;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
@@ -33,6 +32,8 @@ use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntimeInterface;
 use Fundrik\WordPress\Presentation\Renderers\DonationForm\DonationFormRenderData;
 use Fundrik\WordPress\Presentation\Renderers\DonationForm\DonationFormRenderer;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockType;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\WpBlockTypeRegistry;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Mockery;
 use Mockery\MockInterface;
@@ -47,8 +48,7 @@ use Psr\Log\NullLogger;
 #[UsesClass( AdminSettingsReader::class )]
 #[UsesClass( CheckoutSettingsGroup::class )]
 #[UsesClass( DonationFormSettingsGroup::class )]
-#[UsesClass( CheckoutCancelUrlSetting::class )]
-#[UsesClass( CheckoutSuccessUrlSetting::class )]
+#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( DonationFormDefaultAmountLabelSetting::class )]
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
 #[UsesClass( PaymentGatewaySetting::class )]
@@ -61,6 +61,8 @@ use Psr\Log\NullLogger;
 #[UsesClass( CampaignLookupService::class )]
 #[UsesClass( DonationFormRenderData::class )]
 #[UsesClass( DonationFormRenderer::class )]
+#[UsesClass( WpBlockType::class )]
+#[UsesClass( WpBlockTypeRegistry::class )]
 final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	private const int CAMPAIGN_ID = 42;
@@ -68,6 +70,12 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 	private const string GATEWAY_ID = 'example';
 
 	private const string CHECKOUT_URL = 'https://example.test/wp-json/fundrik/v1/checkout';
+
+	/** @var list<string> */
+	private array $enqueued_styles = [];
+
+	/** @var list<string> */
+	private array $enqueued_scripts = [];
 
 	private CampaignReadPort&MockInterface $campaign_read;
 	private FakeStorage $storage;
@@ -77,6 +85,28 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 	protected function setUp(): void {
 
 		parent::setUp();
+
+		WpBlockTypeRegistry::set_instance(
+			new WpBlockTypeRegistry(
+				[
+					'fundrik/donation-form' => new WpBlockType(
+						style_handles: [ 'fundrik-donation-form-style' ],
+						view_script_handles: [ 'fundrik-donation-form-view-script' ],
+					),
+				],
+			),
+		);
+
+		Functions\when( 'wp_enqueue_style' )->alias(
+			function ( string $handle ): void {
+				$this->enqueued_styles[] = $handle;
+			},
+		);
+		Functions\when( 'wp_enqueue_script' )->alias(
+			function ( string $handle ): void {
+				$this->enqueued_scripts[] = $handle;
+			},
+		);
 
 		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/campaigns/help-the-shelter/' );
 		Functions\when( 'get_post_thumbnail_id' )->justReturn( 91 );
@@ -103,8 +133,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 			),
 			new CheckoutSettingsGroup(
 				new PaymentGatewaySetting( $gateway ),
-				new CheckoutSuccessUrlSetting(),
-				new CheckoutCancelUrlSetting(),
+				new CheckoutReturnUrlSetting(),
 			),
 		);
 
@@ -121,6 +150,13 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 			),
 			new DonationFormRenderer(),
 		);
+	}
+
+	#[Override]
+	protected function tearDown(): void {
+		WpBlockTypeRegistry::reset_instance();
+
+		parent::tearDown();
 	}
 
 	#[Test]
@@ -208,6 +244,81 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 		self::assertStringContainsString( 'data-campaign-id="42"', $markup );
 		self::assertStringContainsString( 'value="25"', $markup );
 		self::assertStringContainsString( '>Contribution</label>', $markup );
+	}
+
+	#[Test]
+	public function render_enqueues_registered_assets_when_form_is_available(): void {
+		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
+		$this->expect_checkout_url();
+
+		$markup = $this->service->render( self::CAMPAIGN_ID );
+
+		self::assertStringContainsString( 'class="fundrik-donation-form"', $markup );
+		self::assertSame( [ 'fundrik-donation-form-style' ], $this->enqueued_styles );
+		self::assertSame( [ 'fundrik-donation-form-view-script' ], $this->enqueued_scripts );
+	}
+
+	#[Test]
+	public function render_does_not_enqueue_assets_when_markup_is_empty(): void {
+		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
+		$this->expect_checkout_url();
+
+		Filters\expectApplied( 'fundrik_donation_form_markup' )
+			->once()
+			->andReturn( '' );
+
+		self::assertSame( '', $this->service->render( self::CAMPAIGN_ID ) );
+		self::assertSame( [], $this->enqueued_styles );
+		self::assertSame( [], $this->enqueued_scripts );
+	}
+
+	#[Test]
+	public function render_returns_empty_string_when_donation_form_style_is_missing(): void {
+		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
+		$this->expect_checkout_url();
+		WpBlockTypeRegistry::set_instance(
+			new WpBlockTypeRegistry(
+				[
+					'fundrik/donation-form' => new WpBlockType(
+						view_script_handles: [ 'fundrik-donation-form-view-script' ],
+					),
+				],
+			),
+		);
+
+		self::assertSame( '', $this->service->render( self::CAMPAIGN_ID ) );
+		self::assertSame( [], $this->enqueued_styles );
+		self::assertSame( [], $this->enqueued_scripts );
+	}
+
+	#[Test]
+	public function render_returns_empty_string_when_donation_form_script_is_missing(): void {
+		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
+		$this->expect_checkout_url();
+		WpBlockTypeRegistry::set_instance(
+			new WpBlockTypeRegistry(
+				[
+					'fundrik/donation-form' => new WpBlockType(
+						style_handles: [ 'fundrik-donation-form-style' ],
+					),
+				],
+			),
+		);
+
+		self::assertSame( '', $this->service->render( self::CAMPAIGN_ID ) );
+		self::assertSame( [], $this->enqueued_styles );
+		self::assertSame( [], $this->enqueued_scripts );
+	}
+
+	#[Test]
+	public function render_returns_empty_string_when_donation_form_block_is_not_registered(): void {
+		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
+		$this->expect_checkout_url();
+		WpBlockTypeRegistry::set_instance( new WpBlockTypeRegistry() );
+
+		self::assertSame( '', $this->service->render( self::CAMPAIGN_ID ) );
+		self::assertSame( [], $this->enqueued_styles );
+		self::assertSame( [], $this->enqueued_scripts );
 	}
 
 	private function expect_campaign_read( ?CoreCampaign $campaign ): void {

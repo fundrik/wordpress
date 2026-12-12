@@ -14,6 +14,8 @@ use Override;
  * @implements GatewaySettingFieldInterface<string>
  *
  * @since 1.0.0
+ *
+ * @internal
  */
 final readonly class GatewaySettingTextField implements GatewaySettingFieldInterface {
 

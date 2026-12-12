@@ -1,17 +1,26 @@
+.codex export-ignore
+.github export-ignore
+scripts export-ignore
 tests export-ignore
 
 .gitattributes export-ignore
 .gitignore export-ignore
 .pcpignore export-ignore
-.wp-env export-ignore
+.wp-env.json export-ignore
+AGENTS.md export-ignore
 composer.lock export-ignore
+deptrac.components.yaml export-ignore
 deptrac.yaml export-ignore
+infection-bootstrap.php export-ignore
 infection.json5 export-ignore
 package-lock.json export-ignore
 package.json export-ignore
 phpcs.xml export-ignore
 phpstan-disallowed-classes.neon export-ignore
+phpstan-scans.php export-ignore
+phpstan-stubs.php export-ignore
 phpstan.neon export-ignore
+phpunit.integration.xml export-ignore
 phpunit.xml export-ignore
 playwright.config.js export-ignore
 rector.php export-ignore

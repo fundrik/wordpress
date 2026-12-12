@@ -13,8 +13,7 @@ use Fundrik\Core\Components\Shared\Domain\EntityId;
 use Fundrik\Core\Components\Shared\Domain\Money;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
@@ -31,9 +30,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( ActiveGateway::class )]
 #[UsesClass( AdminSettingsReader::class )]
-#[UsesClass( CheckoutCancelUrlSetting::class )]
 #[UsesClass( CheckoutSettingsGroup::class )]
-#[UsesClass( CheckoutSuccessUrlSetting::class )]
+#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( GatewayResolutionException::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( PaymentGatewaySetting::class )]
@@ -176,8 +174,7 @@ final class ActiveGatewayTest extends MockeryTestCase {
 				$option_reader,
 				new CheckoutSettingsGroup(
 					new PaymentGatewaySetting( ...$gateways ),
-					new CheckoutSuccessUrlSetting(),
-					new CheckoutCancelUrlSetting(),
+					new CheckoutReturnUrlSetting(),
 				),
 			),
 			...$gateways,

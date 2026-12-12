@@ -120,6 +120,8 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 		$campaign_id = CampaignId::from_value( TypeCaster::to_int( $request->get_param( 'campaign_id' ) ) );
 		$amount = TypeCaster::to_int( $request->get_param( 'amount' ) );
 
+		$return_url = Url::create( $this->settings_reader->get_return_url() );
+
 		return new CreateDonationCheckoutData(
 			new DonationCreationData(
 				donation_id: $donation_id->to_entity_id(),
@@ -127,8 +129,8 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 				amount: Amount::create( $amount ),
 			),
 			$this->create_payment_description( $campaign_id ),
-			Url::create( $this->settings_reader->get_success_url() ),
-			Url::create( $this->settings_reader->get_cancel_url() ),
+			$return_url,
+			$return_url,
 		);
 	}
 

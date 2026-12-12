@@ -40,16 +40,14 @@ jobs:
       - run: composer run release-checks
       - run: npm run test:integration
       - run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
-      - name: Package plugin with built assets and PHP dependencies
+      - name: Stage plugin with built assets and PHP dependencies
         run: |
           mkdir -p dist/fundrik
           git archive HEAD | tar -xf - -C dist/fundrik
           cp -a assets/js/blocks dist/fundrik/assets/js/
           cp -a vendor dist/fundrik/vendor
-          cd dist
-          zip -qr ../fundrik.zip fundrik
       - uses: actions/upload-artifact@v7
         with:
-          name: fundrik-plugin
-          path: fundrik.zip
+          name: fundrik
+          path: dist/
           if-no-files-found: error

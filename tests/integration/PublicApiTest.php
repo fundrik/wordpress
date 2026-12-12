@@ -7,6 +7,8 @@ namespace Fundrik\WordPress\IntegrationTests;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
+use WP_Block_Type;
+use WP_Block_Type_Registry;
 
 #[CoversNothing]
 final class PublicApiTest extends WordPressIntegrationTestCase {
@@ -33,6 +35,19 @@ final class PublicApiTest extends WordPressIntegrationTestCase {
 
 		$summary = fundrik_get_campaign_summary( $campaign_id );
 		$form = fundrik_get_donation_form( $campaign_id );
+
+		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'fundrik/donation-form' );
+		self::assertInstanceOf( WP_Block_Type::class, $block_type );
+		self::assertNotEmpty( $block_type->style_handles );
+		self::assertNotEmpty( $block_type->view_script_handles );
+
+		foreach ( $block_type->style_handles as $handle ) {
+			self::assertTrue( wp_style_is( $handle, 'enqueued' ) );
+		}
+
+		foreach ( $block_type->view_script_handles as $handle ) {
+			self::assertTrue( wp_script_is( $handle, 'enqueued' ) );
+		}
 
 		self::assertStringContainsString( 'data-campaign-id="' . $campaign_id . '"', $summary );
 		self::assertStringContainsString( 'data-metric="goal"', $summary );

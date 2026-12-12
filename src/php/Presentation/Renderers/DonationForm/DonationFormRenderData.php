@@ -8,8 +8,6 @@ namespace Fundrik\WordPress\Presentation\Renderers\DonationForm;
  * Represents render-ready data for the donation form markup.
  *
  * @since 1.0.0
- *
- * @internal
  */
 final readonly class DonationFormRenderData {
 

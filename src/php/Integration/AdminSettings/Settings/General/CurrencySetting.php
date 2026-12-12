@@ -101,7 +101,7 @@ final readonly class CurrencySetting implements AdminSettingInterface {
 		}
 
 		throw new InvalidArgumentException(
-			sprintf( 'Currency must be a 3-letter ISO 4217 code. Given: %s.', $currency ),
+			sprintf( 'Currency must contain exactly three Latin letters. Given: %s.', $currency ),
 		);
 	}
 
@@ -125,7 +125,7 @@ final readonly class CurrencySetting implements AdminSettingInterface {
 
 		printf(
 			'<p class="description">%s</p>',
-			esc_html__( 'Use a 3-letter ISO 4217 currency code such as RUB or USD.', 'fundrik' ),
+			esc_html__( 'Use a three-letter currency code such as RUB or USD.', 'fundrik' ),
 		);
 	}
 }

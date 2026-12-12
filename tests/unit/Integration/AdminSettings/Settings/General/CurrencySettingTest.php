@@ -65,7 +65,7 @@ final class CurrencySettingTest extends WordPressTestCase {
 
 		$this->expectException( InvalidArgumentException::class );
 		$this->expectExceptionMessage(
-			sprintf( 'Currency must be a 3-letter ISO 4217 code. Given: %s.', $value ),
+			sprintf( 'Currency must contain exactly three Latin letters. Given: %s.', $value ),
 		);
 
 		$this->setting->sanitize_value( $value );
@@ -95,7 +95,7 @@ final class CurrencySettingTest extends WordPressTestCase {
 		self::assertSame(
 			'<input type="text" name="fundrik_general_currency" class="regular-text"'
 			. ' id="fundrik_general_currency" value="USD" maxlength="3">'
-			. '<p class="description">Use a 3-letter ISO 4217 currency code such as RUB or USD.</p>',
+			. '<p class="description">Use a three-letter currency code such as RUB or USD.</p>',
 			$output,
 		);
 	}

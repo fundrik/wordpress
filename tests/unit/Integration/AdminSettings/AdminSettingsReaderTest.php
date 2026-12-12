@@ -11,8 +11,7 @@ use Fundrik\WordPress\Integration\AdminSettings\Groups\DonationFormSettingsGroup
 use Fundrik\WordPress\Integration\AdminSettings\Groups\GeneralSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultAcceptsDonationsSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
@@ -31,9 +30,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( CampaignDefaultAcceptsDonationsSetting::class )]
 #[UsesClass( CampaignDefaultHasTargetSetting::class )]
 #[UsesClass( CampaignSettingsGroup::class )]
-#[UsesClass( CheckoutCancelUrlSetting::class )]
 #[UsesClass( CheckoutSettingsGroup::class )]
-#[UsesClass( CheckoutSuccessUrlSetting::class )]
+#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( CurrencySetting::class )]
 #[UsesClass( DonationFormDefaultAmountLabelSetting::class )]
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
@@ -106,19 +104,11 @@ final class AdminSettingsReaderTest extends FundrikTestCase {
 	}
 
 	#[Test]
-	public function get_success_url_returns_configured_value(): void {
+	public function get_return_url_returns_configured_value(): void {
 
-		$this->storage->set( 'fundrik_checkout_success_url_setting', 'https://example.com/success' );
+		$this->storage->set( 'fundrik_checkout_return_url_setting', 'https://example.com/return' );
 
-		self::assertSame( 'https://example.com/success', $this->reader->get_success_url() );
-	}
-
-	#[Test]
-	public function get_cancel_url_returns_configured_value(): void {
-
-		$this->storage->set( 'fundrik_checkout_cancel_url_setting', 'https://example.com/cancel' );
-
-		self::assertSame( 'https://example.com/cancel', $this->reader->get_cancel_url() );
+		self::assertSame( 'https://example.com/return', $this->reader->get_return_url() );
 	}
 
 	#[Test]
@@ -188,8 +178,7 @@ final class AdminSettingsReaderTest extends FundrikTestCase {
 			new GeneralSettingsGroup( new CurrencySetting() ),
 			new CheckoutSettingsGroup(
 				new PaymentGatewaySetting(),
-				new CheckoutSuccessUrlSetting(),
-				new CheckoutCancelUrlSetting(),
+				new CheckoutReturnUrlSetting(),
 			),
 			new CampaignSettingsGroup(
 				new CampaignDefaultAcceptsDonationsSetting(),

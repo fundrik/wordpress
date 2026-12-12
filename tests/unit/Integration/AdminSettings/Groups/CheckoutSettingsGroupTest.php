@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Groups;
 
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Override;
@@ -15,15 +14,13 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( CheckoutSettingsGroup::class )]
-#[UsesClass( CheckoutCancelUrlSetting::class )]
-#[UsesClass( CheckoutSuccessUrlSetting::class )]
+#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( PaymentGatewaySetting::class )]
 final class CheckoutSettingsGroupTest extends WordPressTestCase {
 
-	private CheckoutCancelUrlSetting $cancel_url_setting;
 	private CheckoutSettingsGroup $group;
 	private PaymentGatewaySetting $payment_gateway_setting;
-	private CheckoutSuccessUrlSetting $success_url_setting;
+	private CheckoutReturnUrlSetting $return_url_setting;
 
 	#[Override]
 	protected function setUp(): void {
@@ -31,12 +28,10 @@ final class CheckoutSettingsGroupTest extends WordPressTestCase {
 		parent::setUp();
 
 		$this->payment_gateway_setting = new PaymentGatewaySetting();
-		$this->success_url_setting = new CheckoutSuccessUrlSetting();
-		$this->cancel_url_setting = new CheckoutCancelUrlSetting();
+		$this->return_url_setting = new CheckoutReturnUrlSetting();
 		$this->group = new CheckoutSettingsGroup(
 			$this->payment_gateway_setting,
-			$this->success_url_setting,
-			$this->cancel_url_setting,
+			$this->return_url_setting,
 		);
 	}
 
@@ -68,9 +63,8 @@ final class CheckoutSettingsGroupTest extends WordPressTestCase {
 		self::assertSame(
 			[
 				$this->payment_gateway_setting,
-				$this->success_url_setting,
-				$this->cancel_url_setting,
-			],
+				$this->return_url_setting,
+				],
 			$this->group->get_settings(),
 		);
 	}

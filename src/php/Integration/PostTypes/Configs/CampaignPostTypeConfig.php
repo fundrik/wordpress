@@ -41,7 +41,7 @@ class CampaignPostTypeConfig implements PostTypeConfigInterface {
 	public const string META_TARGET_AMOUNT = 'fundrik_campaign_target_amount';
 
 	/**
-	 * Stores the fundraising target currency as an ISO 4217 code.
+	 * Stores the fundraising target currency as a three-letter code.
 	 */
 	#[PostTypeMetaField( type: WpSchemaType::String )]
 	public const string META_TARGET_CURRENCY = 'fundrik_campaign_target_currency';

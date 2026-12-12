@@ -27,7 +27,7 @@ final readonly class RestCampaignSyncData {
 	 * @param bool $accepts_donations Whether the campaign accepts donations.
 	 * @param bool $has_target Whether the campaign has a fundraising target.
 	 * @param int|null $target_amount The fundraising target amount in minor units, if configured.
-	 * @param string $target_currency The fundraising target currency (ISO 4217).
+	 * @param string $target_currency Fundraising target currency code.
 	 */
 	public function __construct(
 		public CampaignId $id,

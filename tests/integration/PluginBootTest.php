@@ -131,8 +131,7 @@ final class PluginBootTest extends WordPressIntegrationTestCase {
 		$expected_settings = [
 			'fundrik_general_currency_setting',
 			'fundrik_checkout_selected_gateway_setting',
-			'fundrik_checkout_success_url_setting',
-			'fundrik_checkout_cancel_url_setting',
+			'fundrik_checkout_return_url_setting',
 			'fundrik_campaign_default_accepts_donations_setting',
 			'fundrik_campaign_default_has_target_setting',
 			'fundrik_donation_form_default_amount_setting',

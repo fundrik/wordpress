@@ -11,6 +11,8 @@ use Fundrik\WordPress\Integration\RestApi\RestRouteDefinitions;
 use Fundrik\WordPress\Integration\RestApi\Routes\DonationCheckoutRestRoute;
 use Fundrik\WordPress\Presentation\Renderers\DonationForm\DonationFormRenderData;
 use Fundrik\WordPress\Presentation\Renderers\DonationForm\DonationFormRenderer;
+use WP_Block_Type;
+use WP_Block_Type_Registry;
 
 /**
  * Provides donation form display for WordPress-facing integration entry points.
@@ -45,7 +47,7 @@ final readonly class DonationFormDisplayService {
 	 *
 	 * @param int|null $campaign_id Campaign ID, or null to use current campaign post.
 	 *
-	 * @return string Rendered donation form markup.
+	 * @return string Rendered donation form markup, empty when unavailable.
 	 */
 	public function render( ?int $campaign_id = null ): string {
 
@@ -77,7 +79,47 @@ final readonly class DonationFormDisplayService {
 
 		$render_data = $this->ensure_render_data_filter_result( $filtered_render_data, $render_data );
 
-		return $this->donation_form_renderer->render( $render_data );
+		$markup = $this->donation_form_renderer->render( $render_data );
+
+		if ( $markup === '' ) {
+			return '';
+		}
+
+		if ( ! $this->enqueue_form_assets() ) {
+			return '';
+		}
+
+		return $markup;
+	}
+
+	/**
+	 * Enqueues the registered donation form styles and checkout script when available.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool True when required assets are available.
+	 */
+	private function enqueue_form_assets(): bool {
+
+		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'fundrik/donation-form' );
+
+		if (
+			! $block_type instanceof WP_Block_Type
+			|| $block_type->style_handles === []
+			|| $block_type->view_script_handles === []
+		) {
+			return false;
+		}
+
+		foreach ( $block_type->style_handles as $handle ) {
+			wp_enqueue_style( $handle );
+		}
+
+		foreach ( $block_type->view_script_handles as $handle ) {
+			wp_enqueue_script( $handle );
+		}
+
+		return true;
 	}
 
 	/**

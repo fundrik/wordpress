@@ -205,7 +205,7 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 		$group = $this->make_group( 'general', 'General', $setting );
 		$option_name = 'fundrik_general_currency_setting';
 		$registration_args = null;
-		$exception_message = 'Currency must be a 3-letter ISO 4217 code. Given: BOOL.';
+		$exception_message = 'Currency must contain exactly three Latin letters. Given: BOOL.';
 
 		$this->storage->set( $option_name, 'USD' );
 

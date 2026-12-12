@@ -34,8 +34,7 @@ use Fundrik\WordPress\Components\Donations\Domain\Exceptions\InvalidDonationIdEx
 use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupInterface;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
@@ -66,8 +65,7 @@ use WP_REST_Response;
 #[UsesClass( InvalidDonationIdException::class )]
 #[UsesClass( Logger::class )]
 #[UsesClass( AdminSettingsReader::class )]
-#[UsesClass( CheckoutCancelUrlSetting::class )]
-#[UsesClass( CheckoutSuccessUrlSetting::class )]
+#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SettingOptionName::class )]
 #[UsesClass( Campaign::class )]
@@ -79,8 +77,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 	private const int CAMPAIGN_ID = 42;
 	private const int AMOUNT = 1_250;
 	private const string PAYMENT_ID = 'payment-5001';
-	private const string SUCCESS_URL = 'https://example.test/donation/success/';
-	private const string CANCEL_URL = 'https://example.test/donation/cancel/';
+	private const string RETURN_URL = 'https://example.test/donation/return/';
 	private const string REDIRECT_URL = 'https://payment.example.test/checkout/payment-5001';
 
 	private CampaignReadPort&MockInterface $campaign_read;
@@ -105,8 +102,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 		$this->psr_logger = Mockery::mock( LoggerInterface::class );
 		$this->storage = new FakeStorage(
 			[
-				'fundrik_checkout_success_url_setting' => self::SUCCESS_URL,
-				'fundrik_checkout_cancel_url_setting' => self::CANCEL_URL,
+				'fundrik_checkout_return_url_setting' => self::RETURN_URL,
 			],
 		);
 
@@ -213,7 +209,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 	#[Test]
 	public function handle_returns_checkout_failure_when_configured_url_is_invalid(): void {
 
-		$this->storage->set( 'fundrik_checkout_success_url_setting', 'invalid-url' );
+		$this->storage->set( 'fundrik_checkout_return_url_setting', 'invalid-url' );
 		$this->expect_campaign_lookup( $this->make_core_campaign_read_model() );
 		$this->expect_log(
 			level: 'error',
@@ -350,8 +346,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 			->once()
 			->andReturn(
 				[
-					new CheckoutSuccessUrlSetting(),
-					new CheckoutCancelUrlSetting(),
+					new CheckoutReturnUrlSetting(),
 				],
 			);
 		$group
@@ -435,8 +430,8 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 			&& $request->get_money()->get_amount()->get_value() === self::AMOUNT
 			&& $request->get_money()->get_currency()->get_code() === 'RUB'
 			&& $request->get_payment_description() === 'Donation for campaign "Help the shelter"'
-			&& $request->get_success_url()->get_value() === self::SUCCESS_URL
-			&& $request->get_cancel_url()->get_value() === self::CANCEL_URL;
+			&& $request->get_success_url()->get_value() === self::RETURN_URL
+			&& $request->get_cancel_url()->get_value() === self::RETURN_URL;
 	}
 
 	/**

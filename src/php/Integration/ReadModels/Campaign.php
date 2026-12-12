@@ -7,11 +7,9 @@ namespace Fundrik\WordPress\Integration\ReadModels;
 use Fundrik\Core\Components\Shared\Domain\UtcDateTime;
 
 /**
- * Represents the public WordPress-facing campaign read model.
+ * Represents a campaign returned by the public WordPress API.
  *
  * @since 1.0.0
- *
- * @internal
  */
 final readonly class Campaign {
 
@@ -26,8 +24,8 @@ final readonly class Campaign {
 	 * @param int|null $featured_image_id Featured image attachment ID, if available.
 	 * @param bool $accepts_donations Whether the campaign accepts donations.
 	 * @param string $currency_code Campaign currency code.
-	 * @param int|null $target_amount Target amount, if configured.
-	 * @param int $collected_amount Collected amount.
+	 * @param int|null $target_amount Target amount in minor units, if configured.
+	 * @param int $collected_amount Collected amount in minor units.
 	 * @param int $donations_count Donations count.
 	 * @param UtcDateTime $created_at Creation timestamp.
 	 * @param UtcDateTime|null $updated_at Update timestamp, null otherwise.
@@ -111,7 +109,7 @@ final readonly class Campaign {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return int|null Target amount, if configured.
+	 * @return int|null Target amount in minor units, if configured.
 	 */
 	public function get_target_amount(): ?int {
 

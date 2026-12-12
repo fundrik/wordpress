@@ -12,6 +12,8 @@ use WP_Post_Type;
  * Provides methods for accessing WordPress-specific plugin context.
  *
  * @since 1.0.0
+ *
+ * @internal
  */
 interface WordPressRuntimeInterface {
 

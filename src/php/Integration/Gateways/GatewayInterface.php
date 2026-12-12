@@ -11,6 +11,8 @@ use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingFieldInte
  * Provides the gateway contract.
  *
  * @since 1.0.0
+ *
+ * @internal
  */
 interface GatewayInterface extends DonationGatewayPort {
 

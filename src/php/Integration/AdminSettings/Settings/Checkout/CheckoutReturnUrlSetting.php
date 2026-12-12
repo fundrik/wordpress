@@ -12,7 +12,7 @@ use InvalidArgumentException;
 use Override;
 
 /**
- * Represents the admin setting for the checkout cancel URL.
+ * Represents the admin setting for the checkout return URL.
  *
  * @since 1.0.0
  *
@@ -20,9 +20,9 @@ use Override;
  *
  * @implements AdminSettingInterface<string>
  */
-final readonly class CheckoutCancelUrlSetting implements AdminSettingInterface {
+final readonly class CheckoutReturnUrlSetting implements AdminSettingInterface {
 
-	private const string ID = 'cancel_url';
+	private const string ID = 'return_url';
 
 	/**
 	 * Returns the setting ID.
@@ -47,7 +47,7 @@ final readonly class CheckoutCancelUrlSetting implements AdminSettingInterface {
 	#[Override]
 	public function get_label(): string {
 
-		return __( 'Cancel URL', 'fundrik' );
+		return __( 'Return URL', 'fundrik' );
 	}
 
 	/**
@@ -99,7 +99,7 @@ final readonly class CheckoutCancelUrlSetting implements AdminSettingInterface {
 		}
 
 		throw new InvalidArgumentException(
-			sprintf( 'Cancel URL must be a valid URL. Given: %s.', $url ),
+			sprintf( 'Return URL must be a valid URL. Given: %s.', $url ),
 		);
 	}
 

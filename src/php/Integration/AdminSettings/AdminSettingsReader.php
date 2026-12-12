@@ -7,8 +7,7 @@ namespace Fundrik\WordPress\Integration\AdminSettings;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\AdminSettingInterface;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultAcceptsDonationsSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutCancelUrlSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
@@ -85,27 +84,15 @@ final readonly class AdminSettingsReader {
 	}
 
 	/**
-	 * Returns the checkout success URL.
+	 * Returns the checkout return URL.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return string Checkout success URL.
+	 * @return string Checkout return URL.
 	 */
-	public function get_success_url(): string {
+	public function get_return_url(): string {
 
-		return $this->get_string_setting( CheckoutSuccessUrlSetting::class );
-	}
-
-	/**
-	 * Returns the checkout cancel URL.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return string Checkout cancel URL.
-	 */
-	public function get_cancel_url(): string {
-
-		return $this->get_string_setting( CheckoutCancelUrlSetting::class );
+		return $this->get_string_setting( CheckoutReturnUrlSetting::class );
 	}
 
 	/**

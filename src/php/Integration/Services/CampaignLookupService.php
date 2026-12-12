@@ -69,11 +69,11 @@ final readonly class CampaignLookupService {
 		$campaign = $this->create_campaign_read_model( $core_campaign );
 
 		/**
-		 * Filters the campaign read model.
+		 * Filters the campaign object.
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param Campaign $campaign Campaign read model.
+		 * @param Campaign $campaign Campaign object.
 		 * @param int $campaign_id Campaign ID.
 		 */
 		$filtered_campaign = apply_filters( 'fundrik_get_campaign', $campaign, $campaign_id );
@@ -102,7 +102,7 @@ final readonly class CampaignLookupService {
 		_doing_it_wrong(
 			'fundrik_get_campaign',
 			sprintf(
-				'Filter must return a campaign read model. Given: %s.',
+				'Filter must return a Campaign object. Given: %s.',
 				esc_html( get_debug_type( $filtered_campaign ) ),
 			),
 			'1.0.0',

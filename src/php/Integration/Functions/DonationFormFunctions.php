@@ -6,13 +6,13 @@ use Fundrik\WordPress\Integration\Services\DonationFormDisplayService;
 use Fundrik\WordPress\Kernel\Container\RuntimeContainer;
 
 /**
- * Returns the donation form markup for the given campaign or current campaign post.
+ * Returns a donation form and enqueues its assets for the given campaign or current campaign post.
  *
  * @since 1.0.0
  *
  * @param int|null $campaign_id Campaign ID, or null to use current campaign post.
  *
- * @return string Rendered donation form markup.
+ * @return string Rendered donation form markup, empty when unavailable.
  */
 function fundrik_get_donation_form( ?int $campaign_id = null ): string {
 
@@ -22,7 +22,7 @@ function fundrik_get_donation_form( ?int $campaign_id = null ): string {
 }
 
 /**
- * Echoes the donation form markup for the given campaign or current campaign post.
+ * Prints a donation form and enqueues its assets for the given campaign or current campaign post.
  *
  * @since 1.0.0
  *

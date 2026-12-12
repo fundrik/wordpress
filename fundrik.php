@@ -6,19 +6,20 @@
  *
  * @author Denis Yanchevskiy
  * @copyright 2025
- * @license GPLv2+
+ * @license GPLv3+
  *
  * @since 1.0.0
  *
  * Plugin Name: Fundrik
- * Plugin URI: https://fundrik.ru
+ * Plugin URI: https://github.com/Fundrik/wordpress
  * Description: Fundraising solution for WordPress
  * Version: 1.0.0
  * Requires at least: 6.8
  * Requires PHP: 8.3
  * Author: Denis Yanchevskiy
  * Author URI: https://denisco.pro
- * License: GPLv2 or later
+ * License: GPLv3 or later
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain: fundrik
  */
 // phpcs:enable

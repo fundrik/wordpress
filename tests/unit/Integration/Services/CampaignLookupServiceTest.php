@@ -165,7 +165,7 @@ final class CampaignLookupServiceTest extends WordPressTestCase {
 
 		Functions\expect( '_doing_it_wrong' )
 			->once()
-			->with( 'fundrik_get_campaign', 'Filter must return a campaign read model. Given: string.', '1.0.0' );
+			->with( 'fundrik_get_campaign', 'Filter must return a Campaign object. Given: string.', '1.0.0' );
 
 		$result = $this->service->get( self::CAMPAIGN_ID );
 

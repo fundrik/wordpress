@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Settings\Checkout;
 
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutSuccessUrlSetting;
+use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\Helpers\SettingFieldRenderer;
 use Fundrik\WordPress\Integration\WpSchemaType;
 use Fundrik\WordPress\Tests\WordPressTestCase;
@@ -15,30 +15,30 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
-#[CoversClass( CheckoutSuccessUrlSetting::class )]
+#[CoversClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( SettingFieldRenderer::class )]
-final class CheckoutSuccessUrlSettingTest extends WordPressTestCase {
+final class CheckoutReturnUrlSettingTest extends WordPressTestCase {
 
-	private CheckoutSuccessUrlSetting $setting;
+	private CheckoutReturnUrlSetting $setting;
 
 	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
 
-		$this->setting = new CheckoutSuccessUrlSetting();
+		$this->setting = new CheckoutReturnUrlSetting();
 	}
 
 	#[Test]
-	public function get_id_returns_success_url(): void {
+	public function get_id_returns_return_url(): void {
 
-		self::assertSame( 'success_url', $this->setting->get_id() );
+		self::assertSame( 'return_url', $this->setting->get_id() );
 	}
 
 	#[Test]
-	public function get_label_returns_success_url_label(): void {
+	public function get_label_returns_return_url_label(): void {
 
-		self::assertSame( 'Success URL', $this->setting->get_label() );
+		self::assertSame( 'Return URL', $this->setting->get_label() );
 	}
 
 	#[Test]
@@ -56,7 +56,7 @@ final class CheckoutSuccessUrlSettingTest extends WordPressTestCase {
 	#[Test]
 	public function sanitize_value_returns_valid_url(): void {
 
-		$url = 'https://example.com/checkout/success?donation=42';
+		$url = 'https://example.com/checkout/return?donation=42';
 
 		self::assertSame( $url, $this->setting->sanitize_value( $url ) );
 	}
@@ -66,7 +66,7 @@ final class CheckoutSuccessUrlSettingTest extends WordPressTestCase {
 	public function sanitize_value_throws_for_invalid_url( string $value ): void {
 
 		$this->expectException( InvalidArgumentException::class );
-		$this->expectExceptionMessage( sprintf( 'Success URL must be a valid URL. Given: %s.', $value ) );
+		$this->expectExceptionMessage( sprintf( 'Return URL must be a valid URL. Given: %s.', $value ) );
 
 		$this->setting->sanitize_value( $value );
 	}
@@ -80,21 +80,21 @@ final class CheckoutSuccessUrlSettingTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function render_outputs_success_url_field(): void {
+	public function render_outputs_return_url_field(): void {
 
 		ob_start();
 		$this->setting->render(
 			[
-				'field_name' => 'fundrik_checkout_success_url',
-				'input_id' => 'fundrik_checkout_success_url',
-				'value' => 'https://example.com/success',
+				'field_name' => 'fundrik_checkout_return_url',
+				'input_id' => 'fundrik_checkout_return_url',
+				'value' => 'https://example.com/return',
 			],
 		);
 		$output = ob_get_clean();
 
 		self::assertSame(
-			'<input type="text" name="fundrik_checkout_success_url" class="regular-text"'
-			. ' id="fundrik_checkout_success_url" value="https://example.com/success">',
+			'<input type="text" name="fundrik_checkout_return_url" class="regular-text"'
+			. ' id="fundrik_checkout_return_url" value="https://example.com/return">',
 			$output,
 		);
 	}
@@ -107,6 +107,6 @@ final class CheckoutSuccessUrlSettingTest extends WordPressTestCase {
 	public static function invalid_url_cases(): iterable {
 
 		yield 'empty URL' => [ '' ];
-		yield 'relative URL' => [ '/checkout/success' ];
+		yield 'relative URL' => [ '/checkout/return' ];
 	}
 }
