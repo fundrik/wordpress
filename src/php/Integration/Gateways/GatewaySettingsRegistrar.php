@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\Gateways;
 
-use Fundrik\Toolbox\TypeCaster;
 use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingFieldInterface;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
@@ -170,11 +169,7 @@ final readonly class GatewaySettingsRegistrar {
 	): int|string|bool {
 
 		try {
-			return match ( $field->get_value_type() ) {
-				WpSchemaType::Boolean => TypeCaster::to_bool( $value ),
-				WpSchemaType::Integer => TypeCaster::to_int( $value ),
-				WpSchemaType::String => TypeCaster::to_string( $value ),
-			};
+			return $field->sanitize_value( $value );
 		} catch ( InvalidArgumentException $exception ) {
 
 			add_settings_error(

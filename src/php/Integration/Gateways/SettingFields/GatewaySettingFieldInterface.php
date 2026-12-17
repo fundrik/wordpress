@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Integration\Gateways\SettingFields;
 
 use Fundrik\WordPress\Integration\WpSchemaType;
+use InvalidArgumentException;
 
 /**
  * Represents a gateway settings field definition.
@@ -52,6 +53,21 @@ interface GatewaySettingFieldInterface {
 	 * @return WpSchemaType Field value type.
 	 */
 	public function get_value_type(): WpSchemaType;
+
+	/**
+	 * Sanitizes the field value.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value Raw field value.
+	 *
+	 * @return TValue Sanitized field value.
+	 *
+	 * @throws InvalidArgumentException When the value is invalid.
+	 *
+	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
+	 */
+	public function sanitize_value( mixed $value ): int|string|bool;
 
 	/**
 	 * Renders the field control.

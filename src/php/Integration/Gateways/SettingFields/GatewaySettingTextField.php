@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\Gateways\SettingFields;
 
+use Fundrik\Toolbox\TypeCaster;
 use Fundrik\WordPress\Integration\Helpers\SettingFieldRenderer;
 use Fundrik\WordPress\Integration\WpSchemaType;
 use Override;
@@ -84,6 +85,23 @@ final readonly class GatewaySettingTextField implements GatewaySettingFieldInter
 	public function get_value_type(): WpSchemaType {
 
 		return WpSchemaType::String;
+	}
+
+	/**
+	 * Sanitizes a text field value.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value Raw field value.
+	 *
+	 * @return string Sanitized field value.
+	 *
+	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
+	 */
+	#[Override]
+	public function sanitize_value( mixed $value ): string {
+
+		return trim( TypeCaster::to_string( $value ) );
 	}
 
 	/**

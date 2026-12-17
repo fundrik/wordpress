@@ -11,7 +11,6 @@ use Fundrik\WordPress\Integration\AdminSettings\Groups\DonationFormSettingsGroup
 use Fundrik\WordPress\Integration\AdminSettings\Groups\GeneralSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultAcceptsDonationsSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
@@ -31,7 +30,6 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( CampaignDefaultHasTargetSetting::class )]
 #[UsesClass( CampaignSettingsGroup::class )]
 #[UsesClass( CheckoutSettingsGroup::class )]
-#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( CurrencySetting::class )]
 #[UsesClass( DonationFormDefaultAmountLabelSetting::class )]
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
@@ -104,14 +102,6 @@ final class AdminSettingsReaderTest extends FundrikTestCase {
 	}
 
 	#[Test]
-	public function get_return_url_returns_configured_value(): void {
-
-		$this->storage->set( 'fundrik_checkout_return_url_setting', 'https://example.com/return' );
-
-		self::assertSame( 'https://example.com/return', $this->reader->get_return_url() );
-	}
-
-	#[Test]
 	public function get_campaign_default_accepts_donations_returns_configured_value(): void {
 
 		$this->storage->set( 'fundrik_campaign_default_accepts_donations_setting', '0' );
@@ -176,10 +166,7 @@ final class AdminSettingsReaderTest extends FundrikTestCase {
 		return new AdminSettingsReader(
 			new OptionReader( $this->storage ),
 			new GeneralSettingsGroup( new CurrencySetting() ),
-			new CheckoutSettingsGroup(
-				new PaymentGatewaySetting(),
-				new CheckoutReturnUrlSetting(),
-			),
+			new CheckoutSettingsGroup( new PaymentGatewaySetting() ),
 			new CampaignSettingsGroup(
 				new CampaignDefaultAcceptsDonationsSetting(),
 				new CampaignDefaultHasTargetSetting(),

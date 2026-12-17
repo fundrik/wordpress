@@ -54,6 +54,12 @@ final class GatewaySettingCheckboxFieldTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function sanitize_value_accepts_checkbox_input(): void {
+
+		self::assertTrue( $this->field->sanitize_value( '1' ) );
+	}
+
+	#[Test]
 	#[DataProvider( 'render_value_cases' )]
 	public function render_outputs_checkbox_field( bool $value, string $checked_attribute ): void {
 

@@ -53,11 +53,7 @@ final readonly class DonationFormDisplayService {
 
 		$campaign = $this->campaign_lookup->get( $campaign_id );
 
-		if ( $campaign === null ) {
-			return '';
-		}
-
-		if ( ! $campaign->accepts_donations() ) {
+		if ( $campaign === null || ! $campaign->accepts_donations() ) {
 			return '';
 		}
 
@@ -81,11 +77,7 @@ final readonly class DonationFormDisplayService {
 
 		$markup = $this->donation_form_renderer->render( $render_data );
 
-		if ( $markup === '' ) {
-			return '';
-		}
-
-		if ( ! $this->enqueue_form_assets() ) {
+		if ( $markup === '' || ! $this->enqueue_form_assets() ) {
 			return '';
 		}
 

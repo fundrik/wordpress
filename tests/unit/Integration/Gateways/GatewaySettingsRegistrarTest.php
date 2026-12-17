@@ -14,6 +14,7 @@ use Fundrik\WordPress\Integration\WpSchemaType;
 use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\Fixtures\FakeWordPressSettingsApi;
 use Fundrik\WordPress\Tests\WordPressTestCase;
+use InvalidArgumentException;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -124,6 +125,7 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 
 		$option_name = 'fundrik_example_custom_setting';
 		$field = $this->make_field( 'custom', 'Custom field', $type, $default_value );
+		$field->shouldReceive( 'sanitize_value' )->once()->with( $new_value )->andReturn( $expected_sanitized_value );
 
 		$this->make_registrar(
 			new FakeStorage( [ $option_name => $stored_value ] ),
@@ -160,6 +162,9 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 
 		$option_name = 'fundrik_example_timeout_setting';
 		$field = $this->make_field( 'timeout', 'Timeout', WpSchemaType::Integer, 10 );
+		$field->shouldReceive( 'sanitize_value' )->once()->with( false )->andThrow(
+			new InvalidArgumentException( 'Value must be int. Given: bool.' ),
+		);
 
 		$this->make_registrar(
 			new FakeStorage( [ $option_name => '25' ] ),

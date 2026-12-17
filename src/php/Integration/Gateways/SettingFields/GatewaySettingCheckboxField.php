@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\Gateways\SettingFields;
 
+use Fundrik\Toolbox\TypeCaster;
 use Fundrik\WordPress\Integration\Helpers\SettingFieldRenderer;
 use Fundrik\WordPress\Integration\WpSchemaType;
 use Override;
@@ -84,6 +85,23 @@ final readonly class GatewaySettingCheckboxField implements GatewaySettingFieldI
 	public function get_value_type(): WpSchemaType {
 
 		return WpSchemaType::Boolean;
+	}
+
+	/**
+	 * Sanitizes a checkbox field value.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value Raw field value.
+	 *
+	 * @return bool Sanitized field value.
+	 *
+	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
+	 */
+	#[Override]
+	public function sanitize_value( mixed $value ): bool {
+
+		return TypeCaster::to_bool( $value );
 	}
 
 	/**

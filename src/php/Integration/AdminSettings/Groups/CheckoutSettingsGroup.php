@@ -6,7 +6,6 @@ namespace Fundrik\WordPress\Integration\AdminSettings\Groups;
 
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupInterface;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\AdminSettingInterface;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Override;
 
@@ -27,11 +26,9 @@ final readonly class CheckoutSettingsGroup implements AdminSettingsGroupInterfac
 	 * @since 1.0.0
 	 *
 	 * @param PaymentGatewaySetting $payment_gateway_setting Provides the payment gateway setting.
-	 * @param CheckoutReturnUrlSetting $return_url_setting Provides the checkout return URL setting.
 	 */
 	public function __construct(
 		private PaymentGatewaySetting $payment_gateway_setting,
-		private CheckoutReturnUrlSetting $return_url_setting,
 	) {}
 
 	/**
@@ -83,7 +80,6 @@ final readonly class CheckoutSettingsGroup implements AdminSettingsGroupInterfac
 
 		return [
 			$this->payment_gateway_setting,
-			$this->return_url_setting,
 		];
 	}
 }

@@ -7,7 +7,6 @@ namespace Fundrik\WordPress\Integration\AdminSettings;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\AdminSettingInterface;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultAcceptsDonationsSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Campaign\CampaignDefaultHasTargetSetting;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
@@ -81,18 +80,6 @@ final readonly class AdminSettingsReader {
 	public function get_selected_gateway_id(): string {
 
 		return $this->get_string_setting( PaymentGatewaySetting::class );
-	}
-
-	/**
-	 * Returns the checkout return URL.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return string Checkout return URL.
-	 */
-	public function get_return_url(): string {
-
-		return $this->get_string_setting( CheckoutReturnUrlSetting::class );
 	}
 
 	/**

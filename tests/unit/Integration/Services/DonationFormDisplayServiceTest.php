@@ -15,7 +15,6 @@ use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\DonationFormSettingsGroup;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountLabelSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\DonationForm\DonationFormDefaultAmountSetting;
@@ -48,7 +47,6 @@ use Psr\Log\NullLogger;
 #[UsesClass( AdminSettingsReader::class )]
 #[UsesClass( CheckoutSettingsGroup::class )]
 #[UsesClass( DonationFormSettingsGroup::class )]
-#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( DonationFormDefaultAmountLabelSetting::class )]
 #[UsesClass( DonationFormDefaultAmountSetting::class )]
 #[UsesClass( PaymentGatewaySetting::class )]
@@ -71,10 +69,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	private const string CHECKOUT_URL = 'https://example.test/wp-json/fundrik/v1/checkout';
 
-	/** @var list<string> */
 	private array $enqueued_styles = [];
-
-	/** @var list<string> */
 	private array $enqueued_scripts = [];
 
 	private CampaignReadPort&MockInterface $campaign_read;
@@ -133,7 +128,6 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 			),
 			new CheckoutSettingsGroup(
 				new PaymentGatewaySetting( $gateway ),
-				new CheckoutReturnUrlSetting(),
 			),
 		);
 
@@ -154,6 +148,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	#[Override]
 	protected function tearDown(): void {
+
 		WpBlockTypeRegistry::reset_instance();
 
 		parent::tearDown();
@@ -248,6 +243,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	#[Test]
 	public function render_enqueues_registered_assets_when_form_is_available(): void {
+
 		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
 		$this->expect_checkout_url();
 
@@ -260,6 +256,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	#[Test]
 	public function render_does_not_enqueue_assets_when_markup_is_empty(): void {
+
 		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
 		$this->expect_checkout_url();
 
@@ -274,6 +271,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	#[Test]
 	public function render_returns_empty_string_when_donation_form_style_is_missing(): void {
+
 		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
 		$this->expect_checkout_url();
 		WpBlockTypeRegistry::set_instance(
@@ -293,6 +291,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	#[Test]
 	public function render_returns_empty_string_when_donation_form_script_is_missing(): void {
+
 		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
 		$this->expect_checkout_url();
 		WpBlockTypeRegistry::set_instance(
@@ -312,6 +311,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	#[Test]
 	public function render_returns_empty_string_when_donation_form_block_is_not_registered(): void {
+
 		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
 		$this->expect_checkout_url();
 		WpBlockTypeRegistry::set_instance( new WpBlockTypeRegistry() );

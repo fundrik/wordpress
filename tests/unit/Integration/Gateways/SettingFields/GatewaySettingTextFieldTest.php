@@ -52,6 +52,19 @@ final class GatewaySettingTextFieldTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function sanitize_value_accepts_strings(): void {
+
+		self::assertSame( 'configured-key', $this->field->sanitize_value( 'configured-key' ) );
+	}
+
+	#[Test]
+	public function sanitize_value_trims_surrounding_whitespace(): void {
+
+		self::assertSame( 'configured-key', $this->field->sanitize_value( ' configured-key ' ) );
+		self::assertSame( '', $this->field->sanitize_value( '   ' ) );
+	}
+
+	#[Test]
 	public function render_outputs_text_field(): void {
 
 		ob_start();

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Groups;
 
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Override;
@@ -14,13 +13,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( CheckoutSettingsGroup::class )]
-#[UsesClass( CheckoutReturnUrlSetting::class )]
 #[UsesClass( PaymentGatewaySetting::class )]
 final class CheckoutSettingsGroupTest extends WordPressTestCase {
 
 	private CheckoutSettingsGroup $group;
 	private PaymentGatewaySetting $payment_gateway_setting;
-	private CheckoutReturnUrlSetting $return_url_setting;
 
 	#[Override]
 	protected function setUp(): void {
@@ -28,11 +25,7 @@ final class CheckoutSettingsGroupTest extends WordPressTestCase {
 		parent::setUp();
 
 		$this->payment_gateway_setting = new PaymentGatewaySetting();
-		$this->return_url_setting = new CheckoutReturnUrlSetting();
-		$this->group = new CheckoutSettingsGroup(
-			$this->payment_gateway_setting,
-			$this->return_url_setting,
-		);
+		$this->group = new CheckoutSettingsGroup( $this->payment_gateway_setting );
 	}
 
 	#[Test]
@@ -58,13 +51,12 @@ final class CheckoutSettingsGroupTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function get_settings_returns_checkout_settings_in_registration_order(): void {
+	public function get_settings_returns_payment_gateway_setting(): void {
 
 		self::assertSame(
 			[
 				$this->payment_gateway_setting,
-				$this->return_url_setting,
-				],
+			],
 			$this->group->get_settings(),
 		);
 	}

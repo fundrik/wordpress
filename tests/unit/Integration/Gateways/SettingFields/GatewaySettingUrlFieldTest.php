@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Fundrik\WordPress\Tests\Integration\AdminSettings\Settings\Checkout;
+namespace Fundrik\WordPress\Tests\Integration\Gateways\SettingFields;
 
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
+use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingUrlField;
 use Fundrik\WordPress\Integration\Helpers\SettingFieldRenderer;
 use Fundrik\WordPress\Integration\WpSchemaType;
 use Fundrik\WordPress\Tests\WordPressTestCase;
@@ -15,18 +15,18 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
-#[CoversClass( CheckoutReturnUrlSetting::class )]
+#[CoversClass( GatewaySettingUrlField::class )]
 #[UsesClass( SettingFieldRenderer::class )]
-final class CheckoutReturnUrlSettingTest extends WordPressTestCase {
+final class GatewaySettingUrlFieldTest extends WordPressTestCase {
 
-	private CheckoutReturnUrlSetting $setting;
+	private GatewaySettingUrlField $setting;
 
 	#[Override]
 	protected function setUp(): void {
 
 		parent::setUp();
 
-		$this->setting = new CheckoutReturnUrlSetting();
+		$this->setting = new GatewaySettingUrlField( 'return_url', 'Return URL', '' );
 	}
 
 	#[Test]
@@ -62,6 +62,12 @@ final class CheckoutReturnUrlSettingTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function sanitize_value_returns_empty_string_when_not_configured(): void {
+
+		self::assertSame( '', $this->setting->sanitize_value( '' ) );
+	}
+
+	#[Test]
 	#[DataProvider( 'invalid_url_cases' )]
 	public function sanitize_value_throws_for_invalid_url( string $value ): void {
 
@@ -85,16 +91,16 @@ final class CheckoutReturnUrlSettingTest extends WordPressTestCase {
 		ob_start();
 		$this->setting->render(
 			[
-				'field_name' => 'fundrik_checkout_return_url',
-				'input_id' => 'fundrik_checkout_return_url',
+				'field_name' => 'fundrik_yookassa_return_url',
+				'input_id' => 'fundrik_yookassa_return_url',
 				'value' => 'https://example.com/return',
 			],
 		);
 		$output = ob_get_clean();
 
 		self::assertSame(
-			'<input type="text" name="fundrik_checkout_return_url" class="regular-text"'
-			. ' id="fundrik_checkout_return_url" value="https://example.com/return">',
+			'<input type="text" name="fundrik_yookassa_return_url" class="regular-text"'
+			. ' id="fundrik_yookassa_return_url" value="https://example.com/return">',
 			$output,
 		);
 	}
@@ -106,7 +112,6 @@ final class CheckoutReturnUrlSettingTest extends WordPressTestCase {
 	 */
 	public static function invalid_url_cases(): iterable {
 
-		yield 'empty URL' => [ '' ];
 		yield 'relative URL' => [ '/checkout/return' ];
 	}
 }
