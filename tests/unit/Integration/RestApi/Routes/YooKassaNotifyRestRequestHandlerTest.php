@@ -103,6 +103,19 @@ final class YooKassaNotifyRestRequestHandlerTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function handle_returns_bad_request_when_body_is_missing(): void {
+
+		$result = $this->handler->handle( new WP_REST_Request( 'POST' ) );
+
+		$this->assert_rest_error(
+			$result,
+			'fundrik_yookassa_invalid_notification_payload',
+			'YooKassa notification payload must decode to an array with string keys. Given: invalid payload.',
+			400,
+		);
+	}
+
+	#[Test]
 	public function handle_rejects_notification_when_ip_is_not_trusted(): void {
 
 		$payload = $this->make_payment_payload( NotificationEventType::PAYMENT_SUCCEEDED );

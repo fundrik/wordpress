@@ -108,6 +108,7 @@ final readonly class DonationFormDisplayService {
 		}
 
 		foreach ( $block_type->view_script_handles as $handle ) {
+			// @phpstan-ignore argument.type (WordPress block registration excludes empty handles.)
 			wp_enqueue_script( $handle );
 		}
 
