@@ -40,9 +40,9 @@ use Fundrik\WordPress\Integration\Boot\Units\FilterAllowedBlocksByPostTypeBootUn
 use Fundrik\WordPress\Integration\Boot\Units\RegisterPostTypesBootUnit;
 use Fundrik\WordPress\Integration\Boot\Units\RegisterRestApiRoutesBootUnit;
 use Fundrik\WordPress\Integration\Database\WpdbDatabase;
-use Fundrik\WordPress\Integration\Gateways\GatewayRouter;
 use Fundrik\WordPress\Integration\Gateways\GatewayDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
+use Fundrik\WordPress\Integration\Gateways\GatewayRouter;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherDefinitions;
 use Fundrik\WordPress\Integration\HookDispatchers\HookDispatcherInterface;
