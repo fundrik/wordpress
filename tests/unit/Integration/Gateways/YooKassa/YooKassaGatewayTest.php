@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\Gateways\YooKassa;
 
+use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayCheckoutRequest;
 use Fundrik\Core\Components\Shared\Application\Url;
 use Fundrik\Core\Components\Shared\Domain\EntityId;
@@ -11,6 +12,7 @@ use Fundrik\Core\Components\Shared\Domain\Money;
 use Fundrik\WordPress\Components\Donations\Domain\DonationId;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingFieldInterface;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingTextField;
+use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingUrlField;
 use Fundrik\WordPress\Integration\Gateways\YooKassa\YooKassaGateway;
 use Fundrik\WordPress\Integration\Gateways\YooKassa\YooKassaGatewayException;
 use Fundrik\WordPress\Integration\Gateways\YooKassa\YooKassaSettingsReader;
@@ -26,7 +28,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Psr\Log\NullLogger;
 use RuntimeException;
+use UnexpectedValueException;
 use YooKassa\Client;
 use YooKassa\Model\Payment\Confirmation\ConfirmationRedirect;
 use YooKassa\Request\Payments\CreatePaymentRequestInterface;
@@ -36,12 +40,14 @@ use YooKassa\Request\Payments\CreatePaymentResponse;
 #[CoversClass( YooKassaGatewayException::class )]
 #[UsesClass( DonationId::class )]
 #[UsesClass( GatewaySettingTextField::class )]
+#[UsesClass( GatewaySettingUrlField::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( SettingOptionName::class )]
 #[UsesClass( YooKassaSettingsReader::class )]
 final class YooKassaGatewayTest extends WordPressTestCase {
 
 	private Client&MockInterface $client;
+	private CampaignRepositoryPort&MockInterface $campaigns;
 	private YooKassaGateway $gateway;
 
 	#[Override]
@@ -50,6 +56,10 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 		parent::setUp();
 
 		$this->client = Mockery::mock( Client::class );
+		$this->campaigns = Mockery::mock( CampaignRepositoryPort::class );
+		$this->campaigns->shouldReceive( 'find_by_id' )
+			->with( Mockery::on( static fn ( EntityId $id ): bool => $id->get_value() === 901 ) )
+			->andReturn( $this->make_campaign( id: 901, title: 'Campaign' ) );
 		$this->gateway = new YooKassaGateway(
 			$this->client,
 			new YooKassaSettingsReader(
@@ -58,10 +68,13 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 						[
 							'fundrik_yookassa_shop_id_setting' => 'shop-id',
 							'fundrik_yookassa_secret_key_setting' => 'secret-key',
+							'fundrik_yookassa_return_url_setting' => 'https://example.test/return',
 						],
 					),
 				),
+				new NullLogger(),
 			),
+			$this->campaigns,
 		);
 	}
 
@@ -78,7 +91,7 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function is_configured_returns_true_when_both_credentials_are_present(): void {
+	public function is_configured_returns_true_when_credentials_and_return_url_are_valid(): void {
 
 		self::assertTrue( $this->gateway->is_configured() );
 	}
@@ -95,10 +108,81 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 						[
 							'fundrik_yookassa_shop_id_setting' => $shop_id,
 							'fundrik_yookassa_secret_key_setting' => $secret_key,
+							'fundrik_yookassa_return_url_setting' => 'https://example.test/return',
 						],
 					),
 				),
+				new NullLogger(),
 			),
+			$this->campaigns,
+		);
+
+		self::assertFalse( $gateway->is_configured() );
+	}
+
+	#[Test]
+	public function is_configured_returns_false_when_return_url_is_missing(): void {
+
+		$gateway = new YooKassaGateway(
+			$this->client,
+			new YooKassaSettingsReader(
+				new OptionReader(
+					new FakeStorage(
+						[
+							'fundrik_yookassa_shop_id_setting' => 'shop-id',
+							'fundrik_yookassa_secret_key_setting' => 'secret-key',
+						],
+					),
+				),
+				new NullLogger(),
+			),
+			$this->campaigns,
+		);
+
+		self::assertFalse( $gateway->is_configured() );
+	}
+
+	#[Test]
+	public function is_configured_returns_false_for_invalid_return_url(): void {
+
+		$gateway = new YooKassaGateway(
+			$this->client,
+			new YooKassaSettingsReader(
+				new OptionReader(
+					new FakeStorage(
+						[
+							'fundrik_yookassa_shop_id_setting' => 'shop-id',
+							'fundrik_yookassa_secret_key_setting' => 'secret-key',
+							'fundrik_yookassa_return_url_setting' => 'invalid-url',
+						],
+					),
+				),
+				new NullLogger(),
+			),
+			$this->campaigns,
+		);
+
+		self::assertFalse( $gateway->is_configured() );
+	}
+
+	#[Test]
+	public function is_configured_returns_false_for_invalid_credential_type(): void {
+
+		$gateway = new YooKassaGateway(
+			$this->client,
+			new YooKassaSettingsReader(
+				new OptionReader(
+					new FakeStorage(
+						[
+							'fundrik_yookassa_shop_id_setting' => false,
+							'fundrik_yookassa_secret_key_setting' => 'secret-key',
+							'fundrik_yookassa_return_url_setting' => 'https://example.test/return',
+						],
+					),
+				),
+				new NullLogger(),
+			),
+			$this->campaigns,
 		);
 
 		self::assertFalse( $gateway->is_configured() );
@@ -128,7 +212,7 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function get_settings_fields_returns_yookassa_text_fields(): void {
+	public function get_settings_fields_returns_yookassa_fields(): void {
 
 		$fields = $this->gateway->get_settings_fields();
 
@@ -148,6 +232,13 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 					'default' => '',
 					'type' => WpSchemaType::String,
 				],
+				[
+					'class' => GatewaySettingUrlField::class,
+					'id' => 'return_url',
+					'label' => 'Return URL',
+					'default' => '',
+					'type' => WpSchemaType::String,
+				],
 			],
 			array_map(
 				static fn ( GatewaySettingFieldInterface $field ): array => [
@@ -160,6 +251,9 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 				$fields,
 			),
 		);
+
+		self::assertSame( 'shop-id', $fields[0]->sanitize_value( ' shop-id ' ) );
+		self::assertSame( 'secret-key', $fields[1]->sanitize_value( ' secret-key ' ) );
 	}
 
 	#[Test]
@@ -211,6 +305,80 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 		);
 		self::assertSame( 'payment-123', $result->get_payment_id()->get_value() );
 		self::assertSame( 'https://yookassa.example/redirect', $result->get_redirect_url()->get_value() );
+	}
+
+	#[Test]
+	public function create_checkout_wraps_missing_return_url(): void {
+
+		$gateway = new YooKassaGateway(
+			$this->client,
+			new YooKassaSettingsReader(
+				new OptionReader(
+					new FakeStorage(
+						[
+							'fundrik_yookassa_shop_id_setting' => 'shop-id',
+							'fundrik_yookassa_secret_key_setting' => 'secret-key',
+						],
+					),
+				),
+				new NullLogger(),
+			),
+			$this->campaigns,
+		);
+		$this->client->shouldNotReceive( 'setAuth' );
+		$this->client->shouldNotReceive( 'createPayment' );
+
+		try {
+			$gateway->create_checkout( $this->make_checkout_request() );
+		} catch ( YooKassaGatewayException $exception ) {
+			$previous = $exception->getPrevious();
+			self::assertInstanceOf( UnexpectedValueException::class, $previous );
+			self::assertSame(
+				'Cannot create checkout for donation "123e4567-e89b-42d3-a456-426614174001": gateway is not configured.',
+				$previous->getMessage(),
+			);
+
+			return;
+		}
+
+		self::fail( 'Expected YooKassaGatewayException was not thrown.' );
+	}
+
+	#[Test]
+	public function create_checkout_wraps_missing_credentials(): void {
+
+		$gateway = new YooKassaGateway(
+			$this->client,
+			new YooKassaSettingsReader(
+				new OptionReader(
+					new FakeStorage(
+						[
+							'fundrik_yookassa_shop_id_setting' => 'shop-id',
+							'fundrik_yookassa_return_url_setting' => 'https://example.test/return',
+						],
+					),
+				),
+				new NullLogger(),
+			),
+			$this->campaigns,
+		);
+		$this->client->shouldNotReceive( 'setAuth' );
+		$this->client->shouldNotReceive( 'createPayment' );
+
+		try {
+			$gateway->create_checkout( $this->make_checkout_request() );
+		} catch ( YooKassaGatewayException $exception ) {
+			$previous = $exception->getPrevious();
+			self::assertInstanceOf( UnexpectedValueException::class, $previous );
+			self::assertSame(
+				'Cannot create checkout for donation "123e4567-e89b-42d3-a456-426614174001": gateway is not configured.',
+				$previous->getMessage(),
+			);
+
+			return;
+		}
+
+		self::fail( 'Expected YooKassaGatewayException was not thrown.' );
 	}
 
 	#[Test]
@@ -279,9 +447,9 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 			EntityId::create( '123e4567-e89b-42d3-a456-426614174001' ),
 			EntityId::create( 901 ),
 			Money::create( 1_234, 'RUB' ),
-			'Donation for campaign "Campaign"',
-			Url::create( 'https://example.test/return' ),
-			Url::create( 'https://example.test/cancel' ),
+			'',
+			Url::create( 'https://example.invalid/' ),
+			Url::create( 'https://example.invalid/' ),
 		);
 	}
 }

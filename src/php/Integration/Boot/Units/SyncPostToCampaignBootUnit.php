@@ -258,6 +258,7 @@ final readonly class SyncPostToCampaignBootUnit implements BootUnitInterface {
 				'Campaign synchronization after REST save failed: payload is not usable.',
 				[
 					'post_id' => $post_id,
+					'exception' => $e,
 				],
 			);
 

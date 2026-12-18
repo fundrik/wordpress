@@ -58,9 +58,11 @@ final class WpBlockTypeRegistry {
 	 * Returns a registered block type by name.
 	 *
 	 * @param string $name Block type name.
+	 *
 	 * @return object|null Registered block type, null otherwise.
 	 */
 	public function get_registered( string $name ): ?object {
+
 		return $this->registered[ $name ] ?? null;
 	}
 }

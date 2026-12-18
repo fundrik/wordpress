@@ -6,8 +6,8 @@ namespace Fundrik\WordPress\Tests\Infrastructure\Migrations;
 
 use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Infrastructure\Migrations\MigrationException;
+use Fundrik\WordPress\Infrastructure\Migrations\MigrationRunner;
 use Fundrik\WordPress\Infrastructure\Migrations\MigrationRunnerLogger;
-use Fundrik\WordPress\Kernel\Ports\MigrationRunnerPort;
 use Fundrik\WordPress\Tests\Fixtures\FakeDatabaseException;
 use Fundrik\WordPress\Tests\MockeryTestCase;
 use Mockery;
@@ -178,7 +178,7 @@ final class MigrationRunnerLoggerTest extends MockeryTestCase {
 	private function expected_context( array $extra ): array {
 
 		return [
-			'service_class' => MigrationRunnerPort::class,
+			'service_class' => MigrationRunner::class,
 			'logger_class' => MigrationRunnerLogger::class,
 			'component' => 'migrations',
 			'layer' => 'infrastructure',

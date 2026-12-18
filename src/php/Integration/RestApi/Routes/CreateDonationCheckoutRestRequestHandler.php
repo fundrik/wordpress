@@ -4,21 +4,20 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\RestApi\Routes;
 
+use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonation\CreateDonationException;
+use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonation\CreateDonationPreconditionReason;
 use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonation\DonationCreationData;
 use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonationCheckout\CreateDonationCheckoutData;
 use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonationCheckout\CreateDonationCheckoutException;
 use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonationCheckout\CreateDonationCheckoutHandler;
 use Fundrik\Core\Components\Donations\Application\UseCases\CreateDonationCheckout\CreateDonationCheckoutResult;
-use Fundrik\Core\Components\Shared\Application\Exceptions\InvalidUrlException;
 use Fundrik\Core\Components\Shared\Application\Url;
 use Fundrik\Core\Components\Shared\Domain\Amount;
 use Fundrik\Core\Components\Shared\Domain\Exceptions\FundrikDomainException;
 use Fundrik\Toolbox\TypeCaster;
 use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Components\Donations\Domain\DonationId;
-use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\RestApi\RestRouteHandlerLogger;
-use Fundrik\WordPress\Integration\Services\CampaignLookupService;
 use InvalidArgumentException;
 use Throwable;
 use WP_Error;
@@ -34,6 +33,12 @@ use WP_REST_Response;
  */
 final readonly class CreateDonationCheckoutRestRequestHandler {
 
+	// Temporary URL required by the current core checkout DTO.
+	private const string CORE_CHECKOUT_URL_PLACEHOLDER = 'https://example.invalid/';
+
+	// Temporary description required by the current core checkout DTO.
+	private const string CORE_PAYMENT_DESCRIPTION_PLACEHOLDER = '';
+
 	/**
 	 * Constructor.
 	 *
@@ -41,14 +46,10 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 	 *
 	 * @param RestRouteHandlerLogger $logger Writes structured log entries for REST route handler operations.
 	 * @param CreateDonationCheckoutHandler $create_donation_checkout Creates payment checkouts.
-	 * @param AdminSettingsReader $settings_reader Reads admin settings values.
-	 * @param CampaignLookupService $campaign_lookup Resolves campaign data for checkout metadata.
 	 */
 	public function __construct(
 		private RestRouteHandlerLogger $logger,
 		private CreateDonationCheckoutHandler $create_donation_checkout,
-		private AdminSettingsReader $settings_reader,
-		private CampaignLookupService $campaign_lookup,
 	) {
 
 		$this->logger->set_rest_route_handler_class( self::class );
@@ -68,9 +69,6 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 
 		try {
 			$data = $this->create_checkout_data( $request );
-		} catch ( InvalidUrlException $e ) {
-			$this->log_invalid_checkout_url( $e );
-			return new WP_Error( 'fundrik_checkout_failed', $e->getMessage(), [ 'status' => 500 ] );
 		} catch ( FundrikDomainException | InvalidArgumentException $e ) {
 			$this->log_invalid_request( $e );
 			return new WP_Error( 'rest_invalid_param', $e->getMessage(), [ 'status' => 400 ] );
@@ -83,14 +81,13 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 			$result = $this->create_donation_checkout->handle( $data );
 		} catch ( CreateDonationCheckoutException $e ) {
 			$donation_creation_data = $data->get_donation_creation_data();
+			$campaign_id = CampaignId::from_entity_id( $donation_creation_data->get_campaign_id() )->get_value();
 
-			$this->log_create_donation_failed(
-				CampaignId::from_entity_id( $donation_creation_data->get_campaign_id() )->get_value(),
-				$donation_creation_data->get_amount()->get_value(),
+			return $this->handle_checkout_failure(
 				$e,
+				$campaign_id,
+				$donation_creation_data->get_amount()->get_value(),
 			);
-
-			return new WP_Error( 'fundrik_checkout_failed', $e->getMessage(), [ 'status' => 500 ] );
 		} catch ( Throwable $e ) {
 			$this->log_unexpected_failure( 'create_donation', $e );
 
@@ -102,6 +99,48 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 	// phpcs:enable
 
 	/**
+	 * Logs a checkout failure and returns its HTTP error.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param CreateDonationCheckoutException $exception Checkout failure.
+	 * @param int $campaign_id Campaign ID.
+	 * @param int $amount Donation amount in minor units.
+	 *
+	 * @return WP_Error REST error.
+	 */
+	private function handle_checkout_failure(
+		CreateDonationCheckoutException $exception,
+		int $campaign_id,
+		int $amount,
+	): WP_Error {
+
+		$previous = $exception->getPrevious();
+		$reason = $previous instanceof CreateDonationException ? $previous->get_reason() : null;
+
+		[ $error_code, $message, $status ] = match ( $reason ) {
+			CreateDonationPreconditionReason::CampaignNotFound => [
+				'rest_invalid_param',
+				sprintf( 'Campaign must exist. Given: %d.', $campaign_id ),
+				400,
+			],
+			CreateDonationPreconditionReason::CampaignDoesNotAcceptDonations => [
+				'fundrik_campaign_not_accepting_donations',
+				sprintf(
+					'Cannot create donation for campaign "%d": campaign does not accept donations.',
+					$campaign_id,
+				),
+				409,
+			],
+			default => [ 'fundrik_checkout_failed', $exception->getMessage(), 500 ],
+		};
+
+		$this->log_create_donation_failed( $campaign_id, $amount, $exception, $status < 500 );
+
+		return new WP_Error( $error_code, $message, [ 'status' => $status ] );
+	}
+
+	/**
 	 * Creates checkout input data from the REST request.
 	 *
 	 * @since 1.0.0
@@ -110,9 +149,8 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 	 *
 	 * @return CreateDonationCheckoutData Checkout input data.
 	 *
-	 * @throws InvalidUrlException When a configured checkout URL is invalid.
 	 * @throws FundrikDomainException When a donation ID, campaign ID, or amount is invalid.
-	 * @throws InvalidArgumentException When a request value cannot be converted or its campaign is unavailable.
+	 * @throws InvalidArgumentException When a request value cannot be converted.
 	 */
 	private function create_checkout_data( WP_REST_Request $request ): CreateDonationCheckoutData {
 
@@ -120,7 +158,7 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 		$campaign_id = CampaignId::from_value( TypeCaster::to_int( $request->get_param( 'campaign_id' ) ) );
 		$amount = TypeCaster::to_int( $request->get_param( 'amount' ) );
 
-		$return_url = Url::create( $this->settings_reader->get_return_url() );
+		$placeholder_url = Url::create( self::CORE_CHECKOUT_URL_PLACEHOLDER );
 
 		return new CreateDonationCheckoutData(
 			new DonationCreationData(
@@ -128,34 +166,10 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 				campaign_id: $campaign_id->to_entity_id(),
 				amount: Amount::create( $amount ),
 			),
-			$this->create_payment_description( $campaign_id ),
-			$return_url,
-			$return_url,
+			self::CORE_PAYMENT_DESCRIPTION_PLACEHOLDER,
+			$placeholder_url,
+			$placeholder_url,
 		);
-	}
-
-	/**
-	 * Creates the payment description for the given campaign.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param CampaignId $campaign_id Campaign ID.
-	 *
-	 * @return string Payment description.
-	 *
-	 * @throws InvalidArgumentException When the campaign cannot be resolved.
-	 */
-	private function create_payment_description( CampaignId $campaign_id ): string {
-
-		$campaign = $this->campaign_lookup->get( $campaign_id->get_value() );
-
-		if ( $campaign === null ) {
-			throw new InvalidArgumentException(
-				sprintf( 'Campaign must exist. Given: %d.', $campaign_id->get_value() ),
-			);
-		}
-
-		return sprintf( 'Donation for campaign "%s"', $campaign->get_title() );
 	}
 
 	/**
@@ -179,26 +193,6 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 				'redirect_url' => $result->get_redirect_url()->get_value(),
 			],
 			201,
-		);
-	}
-
-	/**
-	 * Logs an invalid checkout URL for create-donation requests (error).
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param Throwable $exception Original URL validation exception.
-	 */
-	private function log_invalid_checkout_url( Throwable $exception ): void {
-
-		$this->logger->log_error(
-			'Create-donation checkout URL is invalid.',
-			[
-				'operation' => 'normalize_request',
-				'outcome' => 'failed',
-				'stage' => 'url',
-				'exception' => $exception,
-			],
 		);
 	}
 
@@ -243,25 +237,35 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 	}
 
 	/**
-	 * Logs a create-donation request failure (error).
+	 * Logs a create-donation request failure.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param int $campaign_id Campaign ID.
 	 * @param int $amount Donation amount in minor units.
 	 * @param Throwable $exception Original create-donation exception.
+	 * @param bool $is_client_error Whether the failure is caused by the request.
 	 */
-	private function log_create_donation_failed( int $campaign_id, int $amount, Throwable $exception ): void {
+	private function log_create_donation_failed(
+		int $campaign_id,
+		int $amount,
+		Throwable $exception,
+		bool $is_client_error,
+	): void {
 
-		$this->logger->log_error(
-			'Creating donation from REST request failed.',
-			[
-				'operation' => 'create_donation',
-				'outcome' => 'failed',
-				'campaign_id' => $campaign_id,
-				'amount' => $amount,
-				'exception' => $exception,
-			],
-		);
+		$context = [
+			'operation' => 'create_donation',
+			'outcome' => 'failed',
+			'campaign_id' => $campaign_id,
+			'amount' => $amount,
+			'exception' => $exception,
+		];
+
+		if ( $is_client_error ) {
+			$this->logger->log_warning( 'Creating donation from REST request failed.', $context );
+			return;
+		}
+
+		$this->logger->log_error( 'Creating donation from REST request failed.', $context );
 	}
 }

@@ -4,21 +4,15 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\RestApi\Routes;
 
-use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRead\CampaignReadPort;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\Ports\DonationRepository\DonationRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayPort;
 use Fundrik\Core\Components\Shared\Application\Ports\EventBus\ApplicationEventBusPort;
 use Fundrik\WordPress\Infrastructure\Logger;
-use Fundrik\WordPress\Infrastructure\Ports\Storage\StoragePort;
-use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\RestApi\RestRouteDefinitions;
 use Fundrik\WordPress\Integration\RestApi\RestRouteHandlerLogger;
 use Fundrik\WordPress\Integration\RestApi\Routes\CreateDonationCheckoutRestRequestHandler;
 use Fundrik\WordPress\Integration\RestApi\Routes\DonationCheckoutRestRoute;
-use Fundrik\WordPress\Integration\Services\CampaignLookupService;
-use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntimeInterface;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Illuminate\Container\Container;
 use Mockery;
@@ -33,9 +27,6 @@ use WP_REST_Server;
 #[UsesClass( CreateDonationCheckoutRestRequestHandler::class )]
 #[UsesClass( RestRouteHandlerLogger::class )]
 #[UsesClass( Logger::class )]
-#[UsesClass( AdminSettingsReader::class )]
-#[UsesClass( OptionReader::class )]
-#[UsesClass( CampaignLookupService::class )]
 final class DonationCheckoutRestRouteTest extends WordPressTestCase {
 
 	private CreateDonationCheckoutRestRequestHandler $request_handler;
@@ -100,13 +91,10 @@ final class DonationCheckoutRestRouteTest extends WordPressTestCase {
 
 		foreach (
 			[
-				CampaignReadPort::class,
 				CampaignRepositoryPort::class,
 				DonationRepositoryPort::class,
 				DonationGatewayPort::class,
 				ApplicationEventBusPort::class,
-				StoragePort::class,
-				WordPressRuntimeInterface::class,
 				LoggerInterface::class,
 			] as $dependency
 		) {

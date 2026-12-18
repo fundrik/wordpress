@@ -66,6 +66,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Psr\Log\LoggerInterface;
 use stdClass;
+use Throwable;
 use WP_Error;
 
 #[CoversClass( SyncPostToCampaignBootUnit::class )]
@@ -334,20 +335,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$this->expect_default_campaign_meta( 21 );
 
-		$this->psr_logger
-			->shouldReceive( 'error' )
-			->once()
-			->with(
-				'Campaign synchronization after REST save failed: payload is not usable.',
-				[
-					'service_class' => SyncPostToCampaignBootUnit::class,
-					'logger_class' => BootUnitLogger::class,
-					'component' => 'boot_units',
-					'layer' => 'integration',
-					'system' => 'wordpress',
-					'post_id' => 21,
-				],
-			);
+		$this->expect_invalid_payload_log( 21 );
 
 		Functions\expect( 'fundrik_set_failure_message' )
 			->once()
@@ -365,20 +353,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 
 		$this->expect_default_campaign_meta( 24 );
 
-		$this->psr_logger
-			->shouldReceive( 'error' )
-			->once()
-			->with(
-				'Campaign synchronization after REST save failed: payload is not usable.',
-				[
-					'service_class' => SyncPostToCampaignBootUnit::class,
-					'logger_class' => BootUnitLogger::class,
-					'component' => 'boot_units',
-					'layer' => 'integration',
-					'system' => 'wordpress',
-					'post_id' => 24,
-				],
-			);
+		$this->expect_invalid_payload_log( 24 );
 
 		Functions\expect( 'fundrik_set_failure_message' )
 			->once()
@@ -403,20 +378,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			->with( 25, CampaignPostTypeConfig::META_ACCEPTS_DONATIONS, true )
 			->andReturn( 'invalid' );
 
-		$this->psr_logger
-			->shouldReceive( 'error' )
-			->once()
-			->with(
-				'Campaign synchronization after REST save failed: payload is not usable.',
-				[
-					'service_class' => SyncPostToCampaignBootUnit::class,
-					'logger_class' => BootUnitLogger::class,
-					'component' => 'boot_units',
-					'layer' => 'integration',
-					'system' => 'wordpress',
-					'post_id' => 25,
-				],
-			);
+		$this->expect_invalid_payload_log( 25 );
 
 		Functions\expect( 'fundrik_set_failure_message' )
 			->once()
@@ -735,6 +697,31 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 				'meta' => [ CampaignPostTypeConfig::ENTITY_VERSION_FIELD_NAME => $version ],
 			],
 		);
+	}
+
+	private function expect_invalid_payload_log( int $post_id ): void {
+
+		$this->psr_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Campaign synchronization after REST save failed: payload is not usable.',
+				Mockery::on(
+					static function ( array $context ) use ( $post_id ): bool {
+						$exception = $context['exception'] ?? null;
+						unset( $context['exception'] );
+
+						return $exception instanceof Throwable && $context === [
+							'service_class' => SyncPostToCampaignBootUnit::class,
+							'logger_class' => BootUnitLogger::class,
+							'component' => 'boot_units',
+							'layer' => 'integration',
+							'system' => 'wordpress',
+							'post_id' => $post_id,
+						];
+					},
+				),
+			);
 	}
 
 	private function expect_default_campaign_meta( int $post_id ): void {

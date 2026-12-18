@@ -304,7 +304,6 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 
 		return [
 			'service_class' => self::class,
-			'logger_class' => self::class,
 			'component' => 'campaign_summary',
 			'layer' => 'infrastructure',
 			'system' => 'wordpress',

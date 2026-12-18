@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Integration\Gateways\YooKassa;
 
+use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayCheckoutRequest;
 use Fundrik\Core\Components\Donations\Application\Ports\Gateway\DonationGatewayCheckoutResult;
 use Fundrik\Core\Components\Donations\Domain\PaymentId;
 use Fundrik\Core\Components\Shared\Application\Url;
+use Fundrik\Core\Components\Shared\Domain\EntityId;
 use Fundrik\Core\Components\Shared\Domain\Money;
 use Fundrik\WordPress\Components\Donations\Domain\DonationId;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingFieldInterface;
 use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingTextField;
+use Fundrik\WordPress\Integration\Gateways\SettingFields\GatewaySettingUrlField;
 use Override;
 use Throwable;
 use UnexpectedValueException;
@@ -37,10 +40,12 @@ final readonly class YooKassaGateway implements GatewayInterface {
 	 *
 	 * @param Client $client YooKassa API client.
 	 * @param YooKassaSettingsReader $settings Reads YooKassa runtime settings.
+	 * @param CampaignRepositoryPort $campaigns Reads campaign titles for payment descriptions.
 	 */
 	public function __construct(
 		private Client $client,
 		private YooKassaSettingsReader $settings,
+		private CampaignRepositoryPort $campaigns,
 	) {}
 
 	/**
@@ -70,17 +75,18 @@ final readonly class YooKassaGateway implements GatewayInterface {
 	}
 
 	/**
-	 * Checks whether the YooKassa credentials are present.
+	 * Checks whether YooKassa credentials and a return URL are configured.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return bool True when shop ID and secret key are present.
+	 * @return bool True when shop ID, secret key, and return URL are configured.
 	 */
 	#[Override]
 	public function is_configured(): bool {
 
-		return trim( $this->settings->get_shop_id() ) !== ''
-			&& trim( $this->settings->get_secret_key() ) !== '';
+		return $this->settings->get_shop_id() !== null
+			&& $this->settings->get_secret_key() !== null
+			&& $this->settings->get_return_url() !== null;
 	}
 
 	/**
@@ -115,9 +121,15 @@ final readonly class YooKassaGateway implements GatewayInterface {
 				label: __( 'YooKassa secret key', 'fundrik' ),
 				default_value: '',
 			),
+			new GatewaySettingUrlField(
+				id: 'return_url',
+				label: __( 'Return URL', 'fundrik' ),
+				default_value: '',
+			),
 		];
 	}
 
+	// phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
 	/**
 	 * Creates a YooKassa checkout session.
 	 *
@@ -133,13 +145,28 @@ final readonly class YooKassaGateway implements GatewayInterface {
 	public function create_checkout( DonationGatewayCheckoutRequest $request ): DonationGatewayCheckoutResult {
 
 		$donation_id = DonationId::from_entity_id( $request->get_donation_id() );
-		$this->client->setAuth( $this->settings->get_shop_id(), $this->settings->get_secret_key() );
 
 		try {
+			$shop_id = $this->settings->get_shop_id();
+			$secret_key = $this->settings->get_secret_key();
+			$return_url = $this->settings->get_return_url();
+
+			if ( $shop_id === null || $secret_key === null || $return_url === null ) {
+
+				throw new UnexpectedValueException(
+					sprintf(
+						'Cannot create checkout for donation "%s": gateway is not configured.',
+						$donation_id->get_value(),
+					),
+				);
+			}
+
+			$this->client->setAuth( $shop_id, $secret_key );
+
 			// @infection-ignore Throw_
 			// A missing response still fails as a gateway error; only its nested cause changes.
 			$payment = $this->client->createPayment(
-				$this->create_payment_request( $request ),
+				$this->create_payment_request( $request, $return_url ),
 				$donation_id->get_value(),
 			) ?? throw new UnexpectedValueException( 'YooKassa returned no payment response.' );
 
@@ -156,6 +183,7 @@ final readonly class YooKassaGateway implements GatewayInterface {
 			);
 		}
 	}
+	// phpcs:enable
 
 	// phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
 	/**
@@ -164,12 +192,16 @@ final readonly class YooKassaGateway implements GatewayInterface {
 	 * @since 1.0.0
 	 *
 	 * @param DonationGatewayCheckoutRequest $request Normalized checkout input.
+	 * @param Url $return_url Configured payment return URL.
 	 *
 	 * @return CreatePaymentRequestInterface YooKassa payment request.
 	 *
 	 * @throws UnexpectedValueException When the SDK returns an unsupported request type.
 	 */
-	private function create_payment_request( DonationGatewayCheckoutRequest $request ): CreatePaymentRequestInterface {
+	private function create_payment_request(
+		DonationGatewayCheckoutRequest $request,
+		Url $return_url,
+	): CreatePaymentRequestInterface {
 
 		$money = $request->get_money();
 
@@ -178,10 +210,10 @@ final readonly class YooKassaGateway implements GatewayInterface {
 			->setConfirmation(
 				[
 					'type' => ConfirmationType::REDIRECT,
-					'return_url' => $request->get_success_url()->get_value(),
+					'return_url' => $return_url->get_value(),
 				],
 			)
-			->setDescription( $request->get_payment_description() )
+			->setDescription( $this->create_payment_description( $request->get_campaign_id() ) )
 			->setMetadata(
 				[
 					'donation_id' => $request->get_donation_id()->get_value(),
@@ -204,6 +236,33 @@ final readonly class YooKassaGateway implements GatewayInterface {
 		return $payment_request;
 	}
 	// phpcs:enable
+
+	/**
+	 * Creates the YooKassa payment description from the campaign title.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param EntityId $campaign_id Campaign ID.
+	 *
+	 * @return string Payment description.
+	 *
+	 * @throws UnexpectedValueException When the campaign is unavailable.
+	 */
+	private function create_payment_description( EntityId $campaign_id ): string {
+
+		$campaign = $this->campaigns->find_by_id( $campaign_id );
+
+		if ( $campaign === null ) {
+			throw new UnexpectedValueException(
+				sprintf(
+					'Cannot create checkout for campaign "%s": campaign does not exist.',
+					$campaign_id->get_value(),
+				),
+			);
+		}
+
+		return sprintf( 'Donation for campaign "%s"', $campaign->get_title() );
+	}
 
 	/**
 	 * Formats a donation amount in minor units for YooKassa.

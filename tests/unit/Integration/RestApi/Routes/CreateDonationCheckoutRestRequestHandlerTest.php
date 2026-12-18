@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\RestApi\Routes;
 
-use Brain\Monkey\Functions;
-use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRead\CampaignReadPort;
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
-use Fundrik\Core\Components\Campaigns\Application\ReadModels\Campaign as CoreCampaign;
-use Fundrik\Core\Components\Campaigns\Application\Services\CampaignQueryService;
-use Fundrik\Core\Components\Campaigns\Application\UseCases\ReadCampaignById\ReadCampaignByIdHandler;
 use Fundrik\Core\Components\Donations\Application\Events\DonationCreatedEvent;
 use Fundrik\Core\Components\Donations\Application\Events\DonationPendingEvent;
 use Fundrik\Core\Components\Donations\Application\Ports\DonationRepository\DonationRepositoryPort;
@@ -24,7 +19,6 @@ use Fundrik\Core\Components\Donations\Application\UseCases\FindDonationById\Find
 use Fundrik\Core\Components\Donations\Domain\Donation;
 use Fundrik\Core\Components\Donations\Domain\DonationFactory;
 use Fundrik\Core\Components\Donations\Domain\PaymentId;
-use Fundrik\Core\Components\Shared\Application\Exceptions\InvalidUrlException;
 use Fundrik\Core\Components\Shared\Application\Ports\EventBus\ApplicationEventBusPort;
 use Fundrik\Core\Components\Shared\Application\Url;
 use Fundrik\Core\Components\Shared\Domain\EntityId;
@@ -32,20 +26,11 @@ use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
 use Fundrik\WordPress\Components\Donations\Domain\DonationId;
 use Fundrik\WordPress\Components\Donations\Domain\Exceptions\InvalidDonationIdException;
 use Fundrik\WordPress\Infrastructure\Logger;
-use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsGroupInterface;
-use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\CheckoutReturnUrlSetting;
-use Fundrik\WordPress\Integration\Helpers\OptionReader;
-use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
-use Fundrik\WordPress\Integration\ReadModels\Campaign;
 use Fundrik\WordPress\Integration\RestApi\RestRouteHandlerLogger;
 use Fundrik\WordPress\Integration\RestApi\Routes\CreateDonationCheckoutRestRequestHandler;
-use Fundrik\WordPress\Integration\Services\CampaignLookupService;
-use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntimeInterface;
+use Fundrik\WordPress\Tests\Fixtures\FakeCampaignRepositoryException;
 use Fundrik\WordPress\Tests\Fixtures\FakeDonationGatewayException;
-use Fundrik\WordPress\Tests\Fixtures\FakeStorage;
 use Fundrik\WordPress\Tests\WordPressTestCase;
-use InvalidArgumentException;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -64,29 +49,21 @@ use WP_REST_Response;
 #[UsesClass( DonationId::class )]
 #[UsesClass( InvalidDonationIdException::class )]
 #[UsesClass( Logger::class )]
-#[UsesClass( AdminSettingsReader::class )]
-#[UsesClass( CheckoutReturnUrlSetting::class )]
-#[UsesClass( OptionReader::class )]
-#[UsesClass( SettingOptionName::class )]
-#[UsesClass( Campaign::class )]
 #[UsesClass( RestRouteHandlerLogger::class )]
-#[UsesClass( CampaignLookupService::class )]
 final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCase {
 
 	private const string DONATION_ID = '123e4567-e89b-42d3-a456-426614174000';
 	private const int CAMPAIGN_ID = 42;
 	private const int AMOUNT = 1_250;
 	private const string PAYMENT_ID = 'payment-5001';
-	private const string RETURN_URL = 'https://example.test/donation/return/';
+	private const string CORE_CHECKOUT_URL_PLACEHOLDER = 'https://example.invalid/';
 	private const string REDIRECT_URL = 'https://payment.example.test/checkout/payment-5001';
 
-	private CampaignReadPort&MockInterface $campaign_read;
 	private CampaignRepositoryPort&MockInterface $campaign_repository;
 	private DonationRepositoryPort&MockInterface $donation_repository;
 	private DonationGatewayPort&MockInterface $gateway;
 	private ApplicationEventBusPort&MockInterface $event_bus;
 	private LoggerInterface&MockInterface $psr_logger;
-	private FakeStorage $storage;
 	private CreateDonationCheckoutRestRequestHandler $handler;
 
 	#[Override]
@@ -94,33 +71,21 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 
 		parent::setUp();
 
-		$this->campaign_read = Mockery::mock( CampaignReadPort::class );
 		$this->campaign_repository = Mockery::mock( CampaignRepositoryPort::class );
 		$this->donation_repository = Mockery::mock( DonationRepositoryPort::class );
 		$this->gateway = Mockery::mock( DonationGatewayPort::class );
 		$this->event_bus = Mockery::mock( ApplicationEventBusPort::class );
 		$this->psr_logger = Mockery::mock( LoggerInterface::class );
-		$this->storage = new FakeStorage(
-			[
-				'fundrik_checkout_return_url_setting' => self::RETURN_URL,
-			],
-		);
-
-		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/campaigns/help-the-shelter/' );
-		Functions\when( 'get_post_thumbnail_id' )->justReturn( 91 );
 
 		$this->handler = new CreateDonationCheckoutRestRequestHandler(
 			new RestRouteHandlerLogger( $this->psr_logger ),
 			$this->make_checkout_handler(),
-			$this->make_settings_reader(),
-			$this->make_campaign_lookup(),
 		);
 	}
 
 	#[Test]
 	public function handle_creates_checkout_and_returns_created_response(): void {
 
-		$this->expect_campaign_lookup( $this->make_core_campaign_read_model() );
 		$this->expect_donation_created();
 
 		$this->gateway
@@ -189,16 +154,18 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 	#[Test]
 	public function handle_returns_invalid_parameter_error_when_campaign_does_not_exist(): void {
 
-		$this->expect_campaign_lookup( null );
+		$this->campaign_repository->shouldReceive( 'find_by_id' )->once()->andReturnNull();
 		$this->expect_log(
 			level: 'warning',
-			message: 'Create-donation REST request payload is invalid.',
+			message: 'Creating donation from REST request failed.',
 			extra: [
-				'operation' => 'normalize_request',
-				'outcome' => 'invalid',
+				'operation' => 'create_donation',
+				'outcome' => 'failed',
+				'campaign_id' => self::CAMPAIGN_ID,
+				'amount' => self::AMOUNT,
 			],
-			exception_class: InvalidArgumentException::class,
-			exception_message: 'Campaign must exist. Given: 42.',
+			exception_class: CreateDonationCheckoutException::class,
+			exception_message: sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
 		);
 
 		$result = $this->handler->handle( $this->make_request() );
@@ -207,20 +174,52 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 	}
 
 	#[Test]
-	public function handle_returns_checkout_failure_when_configured_url_is_invalid(): void {
+	public function handle_returns_conflict_when_campaign_does_not_accept_donations(): void {
 
-		$this->storage->set( 'fundrik_checkout_return_url_setting', 'invalid-url' );
-		$this->expect_campaign_lookup( $this->make_core_campaign_read_model() );
+		$this->campaign_repository->shouldReceive( 'find_by_id' )
+			->once()
+			->andReturn( $this->make_campaign( id: self::CAMPAIGN_ID, accepts_donations: false ) );
+
+		$this->expect_log(
+			level: 'warning',
+			message: 'Creating donation from REST request failed.',
+			extra: [
+				'operation' => 'create_donation',
+				'outcome' => 'failed',
+				'campaign_id' => self::CAMPAIGN_ID,
+				'amount' => self::AMOUNT,
+			],
+			exception_class: CreateDonationCheckoutException::class,
+			exception_message: sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
+		);
+
+		$result = $this->handler->handle( $this->make_request() );
+
+		$this->assert_rest_error(
+			$result,
+			'fundrik_campaign_not_accepting_donations',
+			'Cannot create donation for campaign "42": campaign does not accept donations.',
+			409,
+		);
+	}
+
+	#[Test]
+	public function handle_returns_server_error_when_campaign_lookup_fails(): void {
+
+		$this->campaign_repository->shouldReceive( 'find_by_id' )
+			->once()
+			->andThrow( new FakeCampaignRepositoryException( 'Campaign database exploded.' ) );
 		$this->expect_log(
 			level: 'error',
-			message: 'Create-donation checkout URL is invalid.',
+			message: 'Creating donation from REST request failed.',
 			extra: [
-				'operation' => 'normalize_request',
+				'operation' => 'create_donation',
 				'outcome' => 'failed',
-				'stage' => 'url',
+				'campaign_id' => self::CAMPAIGN_ID,
+				'amount' => self::AMOUNT,
 			],
-			exception_class: InvalidUrlException::class,
-			exception_message: 'URL must be a valid URL. Given: "invalid-url".',
+			exception_class: CreateDonationCheckoutException::class,
+			exception_message: sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
 		);
 
 		$result = $this->handler->handle( $this->make_request() );
@@ -228,40 +227,14 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 		$this->assert_rest_error(
 			$result,
 			'fundrik_checkout_failed',
-			'URL must be a valid URL. Given: "invalid-url".',
+			sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
 			500,
 		);
 	}
 
 	#[Test]
-	public function handle_returns_checkout_failure_for_unexpected_request_normalization_error(): void {
-
-		$this->campaign_read
-			->shouldReceive( 'find_by_id' )
-			->once()
-			->andThrow( new RuntimeException( 'Campaign database exploded.' ) );
-
-		$this->expect_log(
-			level: 'error',
-			message: 'Create-donation checkout request failed unexpectedly.',
-			extra: [
-				'operation' => 'normalize_request',
-				'outcome' => 'failed',
-				'stage' => 'unexpected',
-			],
-			exception_class: RuntimeException::class,
-			exception_message: 'Campaign database exploded.',
-		);
-
-		$result = $this->handler->handle( $this->make_request() );
-
-		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Campaign database exploded.', 500 );
-	}
-
-	#[Test]
 	public function handle_returns_checkout_failure_when_checkout_creation_fails(): void {
 
-		$this->expect_campaign_lookup( $this->make_core_campaign_read_model() );
 		$this->expect_donation_created();
 
 		$this->gateway
@@ -295,7 +268,6 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 	#[Test]
 	public function handle_returns_checkout_failure_for_unexpected_checkout_error(): void {
 
-		$this->expect_campaign_lookup( $this->make_core_campaign_read_model() );
 		$this->expect_donation_created();
 
 		$this->gateway
@@ -338,34 +310,6 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 		);
 	}
 
-	private function make_settings_reader(): AdminSettingsReader {
-
-		$group = Mockery::mock( AdminSettingsGroupInterface::class );
-		$group
-			->shouldReceive( 'get_settings' )
-			->once()
-			->andReturn(
-				[
-					new CheckoutReturnUrlSetting(),
-				],
-			);
-		$group
-			->shouldReceive( 'get_id' )
-			->twice()
-			->andReturn( 'checkout' );
-
-		return new AdminSettingsReader( new OptionReader( $this->storage ), $group );
-	}
-
-	private function make_campaign_lookup(): CampaignLookupService {
-
-		return new CampaignLookupService(
-			new CampaignQueryService( new ReadCampaignByIdHandler( $this->campaign_read ) ),
-			Mockery::mock( WordPressRuntimeInterface::class ),
-			Mockery::mock( LoggerInterface::class ),
-		);
-	}
-
 	private function make_request(
 		string $donation_id = self::DONATION_ID,
 		int $campaign_id = self::CAMPAIGN_ID,
@@ -378,19 +322,6 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 		$request->set_param( 'amount', $amount );
 
 		return $request;
-	}
-
-	private function expect_campaign_lookup( ?CoreCampaign $campaign ): void {
-
-		$this->campaign_read
-			->shouldReceive( 'find_by_id' )
-			->once()
-			->with(
-				Mockery::on(
-					static fn ( EntityId $id ): bool => $id->get_value() === self::CAMPAIGN_ID,
-				),
-			)
-			->andReturn( $campaign );
 	}
 
 	private function expect_donation_created(): void {
@@ -429,9 +360,9 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 			&& $request->get_campaign_id()->get_value() === self::CAMPAIGN_ID
 			&& $request->get_money()->get_amount()->get_value() === self::AMOUNT
 			&& $request->get_money()->get_currency()->get_code() === 'RUB'
-			&& $request->get_payment_description() === 'Donation for campaign "Help the shelter"'
-			&& $request->get_success_url()->get_value() === self::RETURN_URL
-			&& $request->get_cancel_url()->get_value() === self::RETURN_URL;
+			&& $request->get_payment_description() === ''
+			&& $request->get_success_url()->get_value() === self::CORE_CHECKOUT_URL_PLACEHOLDER
+			&& $request->get_cancel_url()->get_value() === self::CORE_CHECKOUT_URL_PLACEHOLDER;
 	}
 
 	/**

@@ -6,7 +6,6 @@ namespace Fundrik\WordPress\Infrastructure\Migrations;
 
 use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Infrastructure\Ports\Database\DatabaseExceptionInterface;
-use Fundrik\WordPress\Kernel\Ports\MigrationRunnerPort;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -31,7 +30,7 @@ final class MigrationRunnerLogger extends Logger {
 
 		parent::__construct( $logger, 'migrations', 'infrastructure' );
 
-		$this->set_service_class( MigrationRunnerPort::class );
+		$this->set_service_class( MigrationRunner::class );
 	}
 
 	/**
