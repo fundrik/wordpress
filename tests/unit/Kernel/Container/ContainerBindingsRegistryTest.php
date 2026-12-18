@@ -40,7 +40,7 @@ use Fundrik\WordPress\Integration\Boot\Units\FilterAllowedBlocksByPostTypeBootUn
 use Fundrik\WordPress\Integration\Boot\Units\RegisterPostTypesBootUnit;
 use Fundrik\WordPress\Integration\Boot\Units\RegisterRestApiRoutesBootUnit;
 use Fundrik\WordPress\Integration\Database\WpdbDatabase;
-use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
+use Fundrik\WordPress\Integration\Gateways\GatewayRouter;
 use Fundrik\WordPress\Integration\Gateways\GatewayDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
@@ -136,7 +136,7 @@ final class ContainerBindingsRegistryTest extends FundrikTestCase {
 			DonationRepositoryPort::class => DonationRepository::class,
 
 			ApplicationEventBusPort::class => ApplicationEventBus::class,
-			DonationGatewayPort::class => ActiveGateway::class,
+			DonationGatewayPort::class => GatewayRouter::class,
 
 			HookDispatcherRegistrarPort::class => HookDispatcherRegistrar::class,
 			BootUnitRunnerPort::class => BootUnitRunner::class,
@@ -202,7 +202,7 @@ final class ContainerBindingsRegistryTest extends FundrikTestCase {
 				'implementation' => RestRouteDefinitions::classes(),
 			],
 			[
-				'consumer' => ActiveGateway::class,
+				'consumer' => GatewayRouter::class,
 				'dependency' => GatewayInterface::class,
 				'implementation' => GatewayDefinitions::classes(),
 			],

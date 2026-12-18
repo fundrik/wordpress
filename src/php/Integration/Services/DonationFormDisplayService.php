@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Integration\Services;
 
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
-use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
+use Fundrik\WordPress\Integration\Gateways\GatewayRouter;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
 use Fundrik\WordPress\Integration\RestApi\RestRouteDefinitions;
 use Fundrik\WordPress\Integration\RestApi\Routes\DonationCheckoutRestRoute;
@@ -30,13 +30,13 @@ final readonly class DonationFormDisplayService {
 	 *
 	 * @param CampaignLookupService $campaign_lookup Provides campaign lookup for donation form display.
 	 * @param AdminSettingsReader $settings_reader Provides resolved admin settings values.
-	 * @param ActiveGateway $active_gateway Provides the active gateway.
+	 * @param GatewayRouter $gateway_router Checks whether an active gateway is available.
 	 * @param DonationFormRenderer $donation_form_renderer Renders donation form markup for known campaigns.
 	 */
 	public function __construct(
 		private CampaignLookupService $campaign_lookup,
 		private AdminSettingsReader $settings_reader,
-		private ActiveGateway $active_gateway,
+		private GatewayRouter $gateway_router,
 		private DonationFormRenderer $donation_form_renderer,
 	) {}
 
@@ -57,7 +57,7 @@ final readonly class DonationFormDisplayService {
 			return '';
 		}
 
-		if ( ! $this->active_gateway->has_active_gateway() ) {
+		if ( ! $this->gateway_router->has_active_gateway() ) {
 			return '';
 		}
 

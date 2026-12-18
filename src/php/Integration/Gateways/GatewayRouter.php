@@ -11,13 +11,13 @@ use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Override;
 
 /**
- * Provides donation checkout through the currently active gateway.
+ * Provides donation checkout routing through the currently active gateway.
  *
  * @since 1.0.0
  *
  * @internal
  */
-final readonly class ActiveGateway implements DonationGatewayPort {
+final readonly class GatewayRouter implements DonationGatewayPort {
 
 	/**
 	 * Configured gateway instances.

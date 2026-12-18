@@ -14,7 +14,7 @@ use Fundrik\Core\Components\Shared\Domain\Money;
 use Fundrik\WordPress\Integration\AdminSettings\AdminSettingsReader;
 use Fundrik\WordPress\Integration\AdminSettings\Groups\CheckoutSettingsGroup;
 use Fundrik\WordPress\Integration\AdminSettings\Settings\Checkout\PaymentGatewaySetting;
-use Fundrik\WordPress\Integration\Gateways\ActiveGateway;
+use Fundrik\WordPress\Integration\Gateways\GatewayRouter;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewayResolutionException;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
@@ -27,14 +27,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 
-#[CoversClass( ActiveGateway::class )]
+#[CoversClass( GatewayRouter::class )]
 #[UsesClass( AdminSettingsReader::class )]
 #[UsesClass( CheckoutSettingsGroup::class )]
 #[UsesClass( GatewayResolutionException::class )]
 #[UsesClass( OptionReader::class )]
 #[UsesClass( PaymentGatewaySetting::class )]
 #[UsesClass( SettingOptionName::class )]
-final class ActiveGatewayTest extends MockeryTestCase {
+final class GatewayRouterTest extends MockeryTestCase {
 
 	#[Test]
 	public function create_checkout_resolves_active_gateway_and_delegates_request(): void {
@@ -51,18 +51,18 @@ final class ActiveGatewayTest extends MockeryTestCase {
 			->with( $request )
 			->andReturn( $result );
 
-		$configured_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$gateway,
 		);
 
-		self::assertSame( $result, $configured_gateway->create_checkout( $request ) );
+		self::assertSame( $result, $gateway_router->create_checkout( $request ) );
 	}
 
 	#[Test]
 	public function create_checkout_throws_when_no_gateway_is_selected(): void {
 
-		$configured_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage(),
 			$this->make_gateway(),
 		);
@@ -70,7 +70,7 @@ final class ActiveGatewayTest extends MockeryTestCase {
 		$this->expectException( DonationGatewayExceptionInterface::class );
 		$this->expectExceptionMessage( 'Cannot resolve gateway: no gateway is selected.' );
 
-		$configured_gateway->create_checkout( $this->make_checkout_request() );
+		$gateway_router->create_checkout( $this->make_checkout_request() );
 	}
 
 	#[Test]
@@ -78,7 +78,7 @@ final class ActiveGatewayTest extends MockeryTestCase {
 
 		$gateway = $this->make_gateway( configured: false );
 
-		$active_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$gateway,
 		);
@@ -86,29 +86,29 @@ final class ActiveGatewayTest extends MockeryTestCase {
 		$this->expectException( DonationGatewayExceptionInterface::class );
 		$this->expectExceptionMessage( 'Cannot resolve gateway "example": gateway is not configured.' );
 
-		$active_gateway->create_checkout( $this->make_checkout_request() );
+		$gateway_router->create_checkout( $this->make_checkout_request() );
 	}
 
 	#[Test]
 	public function has_active_gateway_returns_true_for_selected_configured_gateway(): void {
 
-		$active_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$this->make_gateway(),
 		);
 
-		self::assertTrue( $active_gateway->has_active_gateway() );
+		self::assertTrue( $gateway_router->has_active_gateway() );
 	}
 
 	#[Test]
 	public function has_active_gateway_returns_false_when_no_gateway_is_selected(): void {
 
-		$active_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage(),
 			$this->make_gateway(),
 		);
 
-		self::assertFalse( $active_gateway->has_active_gateway() );
+		self::assertFalse( $gateway_router->has_active_gateway() );
 	}
 
 	#[Test]
@@ -116,18 +116,18 @@ final class ActiveGatewayTest extends MockeryTestCase {
 
 		$gateway = $this->make_gateway( configured: false );
 
-		$active_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$gateway,
 		);
 
-		self::assertFalse( $active_gateway->has_active_gateway() );
+		self::assertFalse( $gateway_router->has_active_gateway() );
 	}
 
 	#[Test]
 	public function has_active_gateway_returns_false_when_selected_gateway_is_not_registered(): void {
 
-		$active_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage(
 				[
 					'fundrik_checkout_selected_gateway_setting' => 'unknown',
@@ -136,7 +136,7 @@ final class ActiveGatewayTest extends MockeryTestCase {
 			$this->make_gateway(),
 		);
 
-		self::assertFalse( $active_gateway->has_active_gateway() );
+		self::assertFalse( $gateway_router->has_active_gateway() );
 	}
 
 	#[Test]
@@ -145,13 +145,13 @@ final class ActiveGatewayTest extends MockeryTestCase {
 		$first_gateway = $this->make_gateway( id: 'first' );
 		$first_gateway->shouldNotReceive( 'is_configured' );
 
-		$active_gateway = $this->make_configured_gateway(
+		$gateway_router = $this->make_gateway_router(
 			new FakeStorage( [ 'fundrik_checkout_selected_gateway_setting' => 'example' ] ),
 			$first_gateway,
 			$this->make_gateway(),
 		);
 
-		self::assertTrue( $active_gateway->has_active_gateway() );
+		self::assertTrue( $gateway_router->has_active_gateway() );
 	}
 
 	private function make_gateway( string $id = 'example', bool $configured = true ): GatewayInterface&MockInterface {
@@ -163,11 +163,11 @@ final class ActiveGatewayTest extends MockeryTestCase {
 		return $gateway;
 	}
 
-	private function make_configured_gateway( FakeStorage $storage, GatewayInterface ...$gateways ): ActiveGateway {
+	private function make_gateway_router( FakeStorage $storage, GatewayInterface ...$gateways ): GatewayRouter {
 
 		$option_reader = new OptionReader( $storage );
 
-		return new ActiveGateway(
+		return new GatewayRouter(
 			new AdminSettingsReader(
 				$option_reader,
 				new CheckoutSettingsGroup(

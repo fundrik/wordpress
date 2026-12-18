@@ -165,7 +165,10 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 				'amount' => self::AMOUNT,
 			],
 			exception_class: CreateDonationCheckoutException::class,
-			exception_message: sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
+			exception_message: sprintf(
+				'Cannot create checkout for donation "%s": donation could not be prepared.',
+				self::DONATION_ID,
+			),
 		);
 
 		$result = $this->handler->handle( $this->make_request() );
@@ -190,7 +193,10 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 				'amount' => self::AMOUNT,
 			],
 			exception_class: CreateDonationCheckoutException::class,
-			exception_message: sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
+			exception_message: sprintf(
+				'Cannot create checkout for donation "%s": donation could not be prepared.',
+				self::DONATION_ID,
+			),
 		);
 
 		$result = $this->handler->handle( $this->make_request() );
@@ -219,7 +225,10 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 				'amount' => self::AMOUNT,
 			],
 			exception_class: CreateDonationCheckoutException::class,
-			exception_message: sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
+			exception_message: sprintf(
+				'Cannot create checkout for donation "%s": donation could not be prepared.',
+				self::DONATION_ID,
+			),
 		);
 
 		$result = $this->handler->handle( $this->make_request() );
