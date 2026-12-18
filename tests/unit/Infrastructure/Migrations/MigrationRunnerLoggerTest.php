@@ -36,6 +36,7 @@ final class MigrationRunnerLoggerTest extends MockeryTestCase {
 
 		$this->psr_logger = Mockery::mock( LoggerInterface::class );
 		$this->logger = new MigrationRunnerLogger( $this->psr_logger );
+		$this->logger->set_service_class( MigrationRunner::class );
 	}
 
 	#[Test]

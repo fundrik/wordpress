@@ -57,6 +57,7 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 	) {
 
 		$this->migrations = $migrations;
+		$this->logger->set_service_class( self::class );
 	}
 
 	// phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength

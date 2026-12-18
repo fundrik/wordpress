@@ -29,8 +29,6 @@ final class MigrationRunnerLogger extends Logger {
 	) {
 
 		parent::__construct( $logger, 'migrations', 'infrastructure' );
-
-		$this->set_service_class( MigrationRunner::class );
 	}
 
 	/**

@@ -482,6 +482,7 @@ final class MigrationRunnerTest extends MockeryTestCase {
 				'Running migrations completed.',
 				Mockery::subset(
 					[
+						'service_class' => MigrationRunner::class,
 						'applied' => $applied,
 						'from_version' => $from,
 						'to_version' => $to,

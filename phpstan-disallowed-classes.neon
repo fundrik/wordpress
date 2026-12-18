@@ -1,7 +1,13 @@
 parameters:
 	disallowedClasses:
 
-		# ContainerBindingsRegistry
+		# One-to-one port implementations belong in ContainerBindingsRegistry only.
+		-
+			class: Psr\Log\NullLogger
+			message: 'Use Psr\Log\LoggerInterface instead.'
+			allowIn:
+				- src/php/Kernel/Container/ContainerBindingsRegistry.php
+
 		-
 			class: Fundrik\WordPress\Infrastructure\Migrations\MigrationRunner
 			message: 'Use Fundrik\WordPress\Kernel\Ports\MigrationRunnerPort instead.'
@@ -9,20 +15,50 @@ parameters:
 				- src/php/Kernel/Container/ContainerBindingsRegistry.php
 
 		-
-			class: Fundrik\WordPress\Integration\WpdbDatabase
-			message: 'Use Fundrik\WordPress\Infrastructure\DatabasePort instead.'
+			class: Fundrik\WordPress\Infrastructure\Clock\SystemClock
+			message: 'Use Fundrik\WordPress\Infrastructure\Clock\ClockInterface instead.'
 			allowIn:
 				- src/php/Kernel/Container/ContainerBindingsRegistry.php
 
 		-
-			class: Fundrik\WordPress\Integration\WordPressOptionsStorage
-			message: 'Use Fundrik\WordPress\Infrastructure\StoragePort instead.'
+			class: Fundrik\WordPress\Integration\Database\WpdbDatabase
+			message: 'Use Fundrik\WordPress\Infrastructure\Ports\Database\DatabasePort instead.'
 			allowIn:
 				- src/php/Kernel/Container/ContainerBindingsRegistry.php
 
 		-
-			class: Fundrik\WordPress\Infrastructure\Repositories\CampaignRepository
+			class: Fundrik\WordPress\Integration\Storage\WordPressOptionsStorage
+			message: 'Use Fundrik\WordPress\Infrastructure\Ports\Storage\StoragePort instead.'
+			allowIn:
+				- src/php/Kernel/Container/ContainerBindingsRegistry.php
+
+		-
+			class: Fundrik\WordPress\Infrastructure\Repositories\CampaignReadRepository\CampaignReadRepository
+			message: 'Use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRead\CampaignReadPort instead.'
+			allowIn:
+				- src/php/Kernel/Container/ContainerBindingsRegistry.php
+
+		-
+			class: Fundrik\WordPress\Infrastructure\Repositories\DonationReadRepository\DonationReadRepository
+			message: 'Use Fundrik\Core\Components\Donations\Application\Ports\DonationRead\DonationReadPort instead.'
+			allowIn:
+				- src/php/Kernel/Container/ContainerBindingsRegistry.php
+
+		-
+			class: Fundrik\WordPress\Infrastructure\Repositories\CampaignRepository\CampaignRepository
 			message: 'Use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort instead.'
+			allowIn:
+				- src/php/Kernel/Container/ContainerBindingsRegistry.php
+
+		-
+			class: Fundrik\WordPress\Infrastructure\Repositories\DonationRepository\DonationRepository
+			message: 'Use Fundrik\Core\Components\Donations\Application\Ports\DonationRepository\DonationRepositoryPort instead.'
+			allowIn:
+				- src/php/Kernel/Container/ContainerBindingsRegistry.php
+
+		-
+			class: Fundrik\WordPress\Infrastructure\EventBus\ApplicationEventBus
+			message: 'Use Fundrik\Core\Components\Shared\Application\Ports\EventBus\ApplicationEventBusPort instead.'
 			allowIn:
 				- src/php/Kernel/Container/ContainerBindingsRegistry.php
 
@@ -39,11 +75,12 @@ parameters:
 				- src/php/Kernel/Container/ContainerBindingsRegistry.php
 
 		-
-			class: Fundrik\WordPress\Integration\WordPressContext\WordPressContext
-			message: 'Use Fundrik\WordPress\Integration\WordPressContext\WordPressContextInterface instead.'
+			class: Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntime
+			message: 'Use Fundrik\WordPress\Integration\WordPressRuntime\WordPressRuntimeInterface instead.'
 			allowIn:
 				- src/php/Kernel/Container/ContainerBindingsRegistry.php
 
+		# Third-party logger implementations must stay behind PSR-3.
 		-
 			class: Monolog\Logger
 			message: 'Use Psr\Log\LoggerInterface instead.'
