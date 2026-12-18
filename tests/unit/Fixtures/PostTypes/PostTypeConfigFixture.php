@@ -18,7 +18,7 @@ class PostTypeConfigFixture implements PostTypeConfigInterface {
 	 * @param string $id Post type ID.
 	 * @param list<string> $specific_blocks Blocks restricted to this post type.
 	 *
-	 * @phpstan-param non-empty-lowercase-string $id
+	 * @phpstan-param lowercase-string&non-falsy-string $id
 	 */
 	public function __construct(
 		private readonly string $id = 'fixture',

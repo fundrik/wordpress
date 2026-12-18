@@ -20,7 +20,7 @@ interface PostTypeConfigInterface {
 	 *
 	 * @return string The post type ID.
 	 *
-	 * @phpstan-return non-empty-lowercase-string
+	 * @phpstan-return lowercase-string&non-falsy-string
 	 */
 	public function get_id(): string;
 

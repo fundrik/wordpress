@@ -113,10 +113,11 @@ final readonly class CampaignId {
 	 * @since 1.0.0
 	 *
 	 * @return int Campaign ID.
+	 *
+	 * @phpstan-return positive-int
 	 */
 	public function get_value(): int {
 
-		// from_entity_id() already rejects non-integer EntityId values.
 		return $this->entity_id->get_as_int();
 	}
 

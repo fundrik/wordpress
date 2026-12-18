@@ -139,7 +139,7 @@ final readonly class YooKassaNotifyRestRequestHandler {
 	 */
 	private function get_payload( WP_REST_Request $request ): array|WP_Error {
 
-		$payload = json_decode( $request->get_body(), true );
+		$payload = json_decode( $request->get_body() ?? '', true );
 
 		if ( ! ArrayValidator::is_array_with_string_keys( $payload ) ) {
 

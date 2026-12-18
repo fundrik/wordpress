@@ -53,7 +53,7 @@ class CampaignPostTypeConfig implements PostTypeConfigInterface {
 	 *
 	 * @return string The post type ID.
 	 *
-	 * @phpstan-return non-empty-lowercase-string
+	 * @phpstan-return lowercase-string&non-falsy-string
 	 */
 	#[Override]
 	public function get_id(): string {
