@@ -59,7 +59,8 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 		$this->campaigns = Mockery::mock( CampaignRepositoryPort::class );
 		$this->campaigns->shouldReceive( 'find_by_id' )
 			->with( Mockery::on( static fn ( EntityId $id ): bool => $id->get_value() === 901 ) )
-			->andReturn( $this->make_campaign( id: 901, title: 'Campaign' ) );
+			->andReturn( $this->make_campaign( id: 901, title: 'Campaign' ) )
+			->byDefault();
 		$this->gateway = new YooKassaGateway(
 			$this->client,
 			new YooKassaSettingsReader(
@@ -372,6 +373,41 @@ final class YooKassaGatewayTest extends WordPressTestCase {
 			self::assertInstanceOf( UnexpectedValueException::class, $previous );
 			self::assertSame(
 				'Cannot create checkout for donation "123e4567-e89b-42d3-a456-426614174001": gateway is not configured.',
+				$previous->getMessage(),
+			);
+
+			return;
+		}
+
+		self::fail( 'Expected YooKassaGatewayException was not thrown.' );
+	}
+
+	#[Test]
+	public function create_checkout_wraps_missing_campaign(): void {
+
+		$this->campaigns
+			->shouldReceive( 'find_by_id' )
+			->once()
+			->with( Mockery::on( static fn ( EntityId $id ): bool => $id->get_value() === 901 ) )
+			->andReturnNull();
+		$this->client
+			->shouldReceive( 'setAuth' )
+			->once()
+			->with( 'shop-id', 'secret-key' )
+			->andReturnSelf();
+		$this->client->shouldNotReceive( 'createPayment' );
+
+		try {
+			$this->gateway->create_checkout( $this->make_checkout_request() );
+		} catch ( YooKassaGatewayException $exception ) {
+			self::assertSame(
+				'Failed to create checkout for donation "123e4567-e89b-42d3-a456-426614174001".',
+				$exception->getMessage(),
+			);
+			$previous = $exception->getPrevious();
+			self::assertInstanceOf( UnexpectedValueException::class, $previous );
+			self::assertSame(
+				'Cannot create checkout for campaign "901": campaign does not exist.',
 				$previous->getMessage(),
 			);
 

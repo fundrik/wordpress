@@ -30,7 +30,9 @@ use Fundrik\WordPress\Integration\RestApi\RestRouteHandlerLogger;
 use Fundrik\WordPress\Integration\RestApi\Routes\CreateDonationCheckoutRestRequestHandler;
 use Fundrik\WordPress\Tests\Fixtures\FakeCampaignRepositoryException;
 use Fundrik\WordPress\Tests\Fixtures\FakeDonationGatewayException;
+use Fundrik\WordPress\Tests\Fixtures\WordPress\FailingWpRestRequest;
 use Fundrik\WordPress\Tests\WordPressTestCase;
+use InvalidArgumentException;
 use Mockery;
 use Mockery\MockInterface;
 use Override;
@@ -149,6 +151,48 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 			'Donation ID must be a valid UUIDv4. Given: invalid.',
 			400,
 		);
+	}
+
+	#[Test]
+	public function handle_returns_invalid_parameter_error_for_wrong_donation_id_type(): void {
+
+		$request = $this->make_request();
+		$request->set_param( 'donation_id', 123 );
+		$this->expect_log(
+			level: 'warning',
+			message: 'Create-donation REST request payload is invalid.',
+			extra: [
+				'operation' => 'normalize_request',
+				'outcome' => 'invalid',
+			],
+			exception_class: InvalidArgumentException::class,
+			exception_message: 'Value must be string. Given: int.',
+		);
+
+		$result = $this->handler->handle( $request );
+
+		$this->assert_rest_error( $result, 'rest_invalid_param', 'Value must be string. Given: int.', 400 );
+	}
+
+	#[Test]
+	public function handle_returns_server_error_when_request_parameter_read_fails(): void {
+
+		$request = new FailingWpRestRequest( 'POST' );
+		$this->expect_log(
+			level: 'error',
+			message: 'Create-donation checkout request failed unexpectedly.',
+			extra: [
+				'operation' => 'normalize_request',
+				'outcome' => 'failed',
+				'stage' => 'unexpected',
+			],
+			exception_class: RuntimeException::class,
+			exception_message: 'Failed to read request parameter "donation_id".',
+		);
+
+		$result = $this->handler->handle( $request );
+
+		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Failed to read request parameter "donation_id".', 500 );
 	}
 
 	#[Test]

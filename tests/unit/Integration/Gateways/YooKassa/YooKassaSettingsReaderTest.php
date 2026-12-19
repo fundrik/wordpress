@@ -148,12 +148,29 @@ final class YooKassaSettingsReaderTest extends WordPressTestCase {
 	}
 
 	#[Test]
-	public function get_return_url_returns_null_for_invalid_type(): void {
+	public function get_return_url_logs_invalid_type(): void {
 
 		$this->set_complete_settings();
 		$this->storage->set( 'fundrik_yookassa_return_url_setting', [ 'https://example.test/return' ] );
+		$logger = Mockery::mock( LoggerInterface::class );
+		$logger->shouldReceive( 'warning' )
+			->once()
+			->with(
+				'YooKassa setting is invalid.',
+				[
+					'service_class' => YooKassaSettingsReader::class,
+					'component' => 'gateways',
+					'layer' => 'integration',
+					'system' => 'wordpress',
+					'operation' => 'read_setting',
+					'outcome' => 'invalid',
+					'option_name' => 'fundrik_yookassa_return_url_setting',
+					'reason' => 'invalid_type',
+				],
+			);
+		$reader = new YooKassaSettingsReader( new OptionReader( $this->storage ), $logger );
 
-		self::assertNull( $this->reader->get_return_url() );
+		self::assertNull( $reader->get_return_url() );
 	}
 
 	private function set_complete_settings(): void {

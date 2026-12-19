@@ -7,7 +7,7 @@ namespace Fundrik\WordPress\Tests\Fixtures\WordPress;
 /**
  * Provides a minimal WordPress REST request for tests.
  */
-final class WpRestRequest {
+class WpRestRequest {
 
 	private string $body = '';
 

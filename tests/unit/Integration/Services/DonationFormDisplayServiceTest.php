@@ -22,6 +22,7 @@ use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewayRouter;
 use Fundrik\WordPress\Integration\Helpers\OptionReader;
 use Fundrik\WordPress\Integration\Helpers\SettingOptionName;
+use Fundrik\WordPress\Integration\PostTypes\Configs\CampaignPostTypeConfig;
 use Fundrik\WordPress\Integration\ReadModels\Campaign;
 use Fundrik\WordPress\Integration\RestApi\RestRouteDefinitions;
 use Fundrik\WordPress\Integration\RestApi\Routes\DonationCheckoutRestRoute;
@@ -59,8 +60,6 @@ use Psr\Log\NullLogger;
 #[UsesClass( CampaignLookupService::class )]
 #[UsesClass( DonationFormRenderData::class )]
 #[UsesClass( DonationFormRenderer::class )]
-#[UsesClass( WpBlockType::class )]
-#[UsesClass( WpBlockTypeRegistry::class )]
 final class DonationFormDisplayServiceTest extends WordPressTestCase {
 
 	private const int CAMPAIGN_ID = 42;
@@ -73,6 +72,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 	private array $enqueued_scripts = [];
 
 	private CampaignReadPort&MockInterface $campaign_read;
+	private WordPressRuntimeInterface&MockInterface $wp_runtime;
 	private FakeStorage $storage;
 	private DonationFormDisplayService $service;
 
@@ -108,6 +108,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 		$this->stub_wp_unique_id();
 
 		$this->campaign_read = Mockery::mock( CampaignReadPort::class );
+		$this->wp_runtime = Mockery::mock( WordPressRuntimeInterface::class );
 		$this->storage = new FakeStorage(
 			[
 				'fundrik_donation_form_default_amount_setting' => 25,
@@ -134,7 +135,7 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 		$this->service = new DonationFormDisplayService(
 			new CampaignLookupService(
 				new CampaignQueryService( new ReadCampaignByIdHandler( $this->campaign_read ) ),
-				Mockery::mock( WordPressRuntimeInterface::class ),
+				$this->wp_runtime,
 				new NullLogger(),
 			),
 			$settings_reader,
@@ -160,6 +161,28 @@ final class DonationFormDisplayServiceTest extends WordPressTestCase {
 		$this->expect_campaign_read( null );
 
 		self::assertSame( '', $this->service->render( self::CAMPAIGN_ID ) );
+	}
+
+	#[Test]
+	public function render_uses_current_campaign_when_id_is_omitted(): void {
+
+		$this->wp_runtime
+			->shouldReceive( 'get_current_post' )
+			->once()
+			->andReturn(
+				$this->make_post(
+					id: self::CAMPAIGN_ID,
+					post_type: CampaignPostTypeConfig::ID,
+				),
+			);
+		$this->expect_campaign_read( $this->make_core_campaign_read_model() );
+		$this->expect_checkout_url();
+
+		$markup = $this->service->render();
+
+		self::assertStringContainsString( 'data-campaign-id="42"', $markup );
+		self::assertSame( [ 'fundrik-donation-form-style' ], $this->enqueued_styles );
+		self::assertSame( [ 'fundrik-donation-form-view-script' ], $this->enqueued_scripts );
 	}
 
 	#[Test]
