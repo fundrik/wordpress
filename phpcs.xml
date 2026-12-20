@@ -95,6 +95,10 @@
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
 
+	<rule ref="FundrikStandard.Classes.RequireAbstractOrFinal">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
 	<rule ref="FundrikStandard.Commenting.SinceTagRequired">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
