@@ -2020,16 +2020,16 @@
         },
         {
             "name": "fundrik/coding-standard",
-            "version": "v0.9.1",
+            "version": "v0.9.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fundrik/coding-standard.git",
-                "reference": "1afe78a4f07a428ff33f034e255f09dd8b7737f1"
+                "reference": "54646899220898db1891a60a6a900e99d57ef808"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fundrik/coding-standard/zipball/1afe78a4f07a428ff33f034e255f09dd8b7737f1",
-                "reference": "1afe78a4f07a428ff33f034e255f09dd8b7737f1",
+                "url": "https://api.github.com/repos/fundrik/coding-standard/zipball/54646899220898db1891a60a6a900e99d57ef808",
+                "reference": "54646899220898db1891a60a6a900e99d57ef808",
                 "shasum": ""
             },
             "require": {
@@ -2072,7 +2072,7 @@
                 "issues": "https://github.com/fundrik/coding-standard/issues",
                 "source": "https://github.com/fundrik/coding-standard"
             },
-            "time": "2026-10-23T21:07:55+00:00"
+            "time": "2026-12-20T15:23:58+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
