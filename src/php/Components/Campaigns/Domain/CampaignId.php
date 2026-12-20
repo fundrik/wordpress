@@ -118,6 +118,8 @@ final readonly class CampaignId {
 	 */
 	public function get_value(): int {
 
+		// TODO: Remove this ignore when fundrik/core declares a positive-int return from EntityId::get_as_int().
+		// @phpstan-ignore return.type (fundrik/core v1.0.0 declares EntityId::get_as_int() as int.)
 		return $this->entity_id->get_as_int();
 	}
 
