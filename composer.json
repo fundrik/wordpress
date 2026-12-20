@@ -49,7 +49,7 @@
 		"phpstan/phpstan-deprecation-rules": "^2.0",
 		"swissspidy/phpstan-no-private": "^1.0",
 		"spaze/phpstan-disallowed-calls": "^4.15",
-		"php-stubs/wordpress-stubs": "^7.2",
+		"php-stubs/wordpress-stubs": "^7.1",
 		"johnbillion/wp-compat": "^3.0",
 		"deptrac/deptrac": "^4.7",
 		"infection/infection": "^0.35",
