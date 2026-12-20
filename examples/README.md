@@ -20,9 +20,11 @@ if ( function_exists( 'fundrik_get_campaign_summary' ) ) {
 }
 ```
 
-The function returns ready to display HTML. To use a block with its registered styles, keep `fundrik/campaign-summary` in the campaign content.
+The function returns HTML for the summary. If you use it without the Campaign Summary block, style the output in your theme.
 
-## Show a specific campaign on another page
+## Show a specific campaign summary on another page
+
+Pass the campaign post ID to show its fundraising summary:
 
 ```php
 <?php
@@ -36,8 +38,6 @@ if ( function_exists( 'fundrik_get_campaign_summary' ) ) {
     }
 }
 ```
-
-For a donation form managed in the block editor, keep the Donation Form block in the campaign content.
 
 ## Show a donation form in a template
 
@@ -88,7 +88,7 @@ add_action(
 );
 ```
 
-This action runs after the gateway notification changes the donation status. Use the UUID to match the event with a record in an external system.
+This action runs after a donation succeeds. Use the UUID to match the donation with a record in an external system.
 
 ## Change the campaign URL slug
 
