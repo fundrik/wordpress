@@ -22,4 +22,6 @@ npm run test:integration
 npm run test:e2e
 ```
 
-`checks` runs Composer validation, lint, Rector, PHPStan, Deptrac, and unit tests. Integration and E2E tests use the local `wp-env` environment.
+`checks` runs Composer validation and audit, lint, Rector, PHPStan, Deptrac, and unit tests. `test:integration` starts the local `wp-env` environment and runs WordPress integration tests. `test:e2e` builds the blocks, starts `wp-env` if needed, and runs Playwright tests.
+
+For a release, run `composer run release-checks`. It runs the PHP checks with unit-test coverage, checks the coverage threshold, and runs mutation tests.

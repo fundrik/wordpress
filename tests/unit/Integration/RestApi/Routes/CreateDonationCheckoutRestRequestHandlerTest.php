@@ -192,7 +192,12 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 
 		$result = $this->handler->handle( $request );
 
-		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Failed to read request parameter "donation_id".', 500 );
+		$this->assert_rest_error(
+			$result,
+			'fundrik_checkout_failed',
+			'Failed to read request parameter "donation_id".',
+			500,
+		);
 	}
 
 	#[Test]

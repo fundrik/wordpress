@@ -1,10 +1,6 @@
 # Integration API
 
-Call the PHP functions after Fundrik has loaded, such as from a theme template. Container initialization and service resolution failures are critical plugin errors; the public functions do not convert them to empty results.
-
-## Amount units
-
-Enter amounts in whole units of the campaign currency in the editor and donation form. For a RUB campaign, entering `10` means 10 rubles. Fundrik converts that amount to `1000` kopecks for calculations, the PHP `Campaign` object, and the checkout REST API. The campaign summary displays the amount in rubles again. Other currencies use the same 100:1 conversion and must have 100 minor units per whole unit.
+Call the PHP functions after Fundrik has loaded, such as from a theme template.
 
 ## PHP functions
 
@@ -17,7 +13,7 @@ The `display_options` parameter is described in [Campaign summary](#campaign-sum
 | `fundrik_get_campaign(?int $campaign_id = null)` | Looks up the campaign and returns a `Campaign` object, or `null` if it is unavailable. |
 | `fundrik_get_campaign_summary(?int $campaign_id = null, array $display_options = [])` | Returns HTML with the campaign's fundraising status and metrics, or an empty string if the campaign is unavailable. |
 | `fundrik_the_campaign_summary(?int $campaign_id = null, array $display_options = [])` | Prints the same campaign summary; prints nothing if the campaign is unavailable. |
-| `fundrik_get_donation_form(?int $campaign_id = null)` | Returns working donation form HTML when the campaign accepts donations and a gateway is active; otherwise returns an empty string. |
+| `fundrik_get_donation_form(?int $campaign_id = null)` | Returns donation form HTML, or an empty string if the form is unavailable. |
 | `fundrik_the_donation_form(?int $campaign_id = null)` | Prints the same donation form; prints nothing when the form is unavailable. |
 
 ### Campaign object
@@ -26,22 +22,24 @@ The `display_options` parameter is described in [Campaign summary](#campaign-sum
 
 | Method | Result |
 | --- | --- |
-| `get_id()` | Campaign ID. |
-| `get_title()` | Campaign title. |
-| `accepts_donations()` | Whether the campaign accepts donations. |
-| `get_currency_code()` | Three-letter currency code. |
-| `has_target()` | Whether the campaign has a target. |
-| `get_target_amount()` | Target amount, or `null` when unset. |
-| `get_collected_amount()` | Collected amount. |
-| `get_donations_count()` | Donation count. |
-| `get_created_at()` | Creation time as `UtcDateTime`. |
-| `get_updated_at()` | Update time as `UtcDateTime`, or `null` when unavailable. |
-| `get_permalink()` | Campaign permalink, or `null` when unavailable. |
-| `get_featured_image_id()` | Featured image attachment ID, or `null` when unavailable. |
+| `get_id(): int` | Campaign ID. |
+| `get_title(): string` | Campaign title. |
+| `accepts_donations(): bool` | Whether the campaign accepts donations. |
+| `get_currency_code(): string` | Three-letter currency code. |
+| `has_target(): bool` | Whether the campaign has a target. |
+| `get_target_amount(): ?int` | Target amount in minor currency units, or `null` when unset. |
+| `get_collected_amount(): int` | Collected amount in minor currency units. |
+| `get_donations_count(): int` | Donation count. |
+| `get_created_at(): UtcDateTime` | Creation time. |
+| `get_updated_at(): ?UtcDateTime` | Update time, or `null` when unavailable. |
+| `get_permalink(): ?string` | Campaign permalink, or `null` when unavailable. |
+| `get_featured_image_id(): ?int` | Featured image attachment ID, or `null` when unavailable. |
+
+The date methods return `Fundrik\Core\Components\Shared\Domain\UtcDateTime` values in UTC. Use `get_value()` to obtain a `DateTimeImmutable`.
 
 ### Campaign summary
 
-`fundrik_get_campaign_summary()` and `fundrik_the_campaign_summary()` render a campaign's fundraising status and metrics. Their `display_options` array accepts these boolean keys; each defaults to `true`:
+The `$display_options` array accepts these boolean keys; each defaults to `true`:
 
 | Option | Controls |
 | --- | --- |
@@ -49,12 +47,6 @@ The `display_options` parameter is described in [Campaign summary](#campaign-sum
 | `showCollectedAmount` | Collected amount. |
 | `showGoal` | Goal, when the campaign has one. |
 | `showDonationsCount` | Donation count. |
-
-New campaigns include a Campaign Summary block by default. Displaying the PHP summary alongside that block shows the summary twice.
-
-### Donation form
-
-`fundrik_get_donation_form()` and `fundrik_the_donation_form()` render the same donation form. When the form is available, both functions load its styles and checkout behavior. New campaigns include a Donation Form block by default, so displaying the PHP form alongside that block shows the form twice.
 
 ## WordPress filters
 
@@ -76,7 +68,7 @@ Changes individual summary fragments before they are joined. `$parts` contains `
 
 **Signature:** `(CampaignSummaryRenderData $data, Campaign $campaign): CampaignSummaryRenderData`
 
-Changes the values used to render the summary. The data type is [CampaignSummaryRenderData](../src/php/Presentation/Renderers/CampaignSummary/CampaignSummaryRenderData.php).
+Changes the values used to render the summary. The data type is [CampaignSummaryRenderData](../src/php/Presentation/Renderers/CampaignSummary/CampaignSummaryRenderData.php); its amounts are in minor currency units.
 
 ### `fundrik_donation_form_markup`
 
@@ -112,17 +104,17 @@ Changes the campaign post type URL slug before registration. The default is `cam
 
 **Signature:** `(Campaign $campaign, int $campaign_id): Campaign`
 
-Changes the public `Campaign` object before `fundrik_get_campaign()` returns it. This filter runs only when a campaign is found.
+Changes the `Campaign` object before `fundrik_get_campaign()` returns it. This filter runs only when a campaign is found.
 
 ### `fundrik_yookassa_notification_verified_by_ip`
 
 **Signature:** `(bool $verified_by_ip, WP_REST_Request $request, array $payload): bool`
 
-Overrides the source IP verification result for a YooKassa notification. This affects notification security; use it only when configuring a trusted proxy.
+Changes the source IP verification result for a YooKassa notification. Return `true` only after independently verifying the sender; an accepted notification can change donation status.
 
 ## WordPress actions
 
-Each action receives one argument: `int $campaign_id` for campaign events or `string $donation_id` (UUID) for donation events.
+Campaign actions receive `int $campaign_id`; donation actions receive `string $donation_id` (UUID).
 
 | Action | When it fires |
 | --- | --- |
@@ -146,8 +138,8 @@ The route namespace is `fundrik/v1`. Use WordPress `rest_url()` to obtain full U
 
 Creates a donation and starts checkout. Send JSON with `donation_id` (UUID), `campaign_id` (positive integer), and `amount` (positive integer in minor currency units).
 
-On success, returns HTTP 201 with `donation_id`, `campaign_id`, `amount`, `currency`, `payment_id`, and `redirect_url`. Checkout requires a selected, configured gateway and a valid Return URL setting. A redirect to the Return URL does not confirm payment.
+On success, returns HTTP 201 with `donation_id`, `campaign_id`, `amount`, `currency`, `payment_id`, and `redirect_url`. The response `amount` is also in minor currency units. Send the donor to `redirect_url` to complete payment. Invalid request data and unknown campaigns return HTTP 400. Campaigns that do not accept donations return HTTP 409. Other checkout failures return HTTP 500.
 
 ### `POST /gateways/yookassa/notify`
 
-Receives YooKassa server notifications for `payment.succeeded`, `payment.canceled`, and `refund.succeeded`. Notifications are checked against the source IP address.
+Receives YooKassa server notifications for `payment.succeeded`, `payment.canceled`, and `refund.succeeded`. Returns HTTP 200 with `status` set to `processed` or `ignored`. Invalid payloads return HTTP 400, rejected notifications return HTTP 403, and processing failures return HTTP 500.
