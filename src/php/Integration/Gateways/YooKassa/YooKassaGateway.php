@@ -177,10 +177,12 @@ final readonly class YooKassaGateway implements GatewayInterface {
 				Url::create( $payment->getConfirmation()?->getConfirmationUrl() ?? '' ),
 			);
 		} catch ( Throwable $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST 500 fixed; error logged.
 			throw new YooKassaGatewayException(
 				sprintf( 'Failed to create checkout for donation "%s".', $donation_id->get_value() ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable
@@ -253,12 +255,14 @@ final readonly class YooKassaGateway implements GatewayInterface {
 		$campaign = $this->campaigns->find_by_id( $campaign_id );
 
 		if ( $campaign === null ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST 500 fixed; error logged.
 			throw new UnexpectedValueException(
 				sprintf(
 					'Cannot create checkout for campaign "%s": campaign does not exist.',
 					$campaign_id->get_value(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return sprintf( 'Donation for campaign "%s"', $campaign->get_title() );

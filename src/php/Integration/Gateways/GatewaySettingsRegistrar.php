@@ -175,7 +175,7 @@ final readonly class GatewaySettingsRegistrar {
 			add_settings_error(
 				$option_name,
 				$option_name . '_invalid',
-				$exception->getMessage(),
+				esc_html( $exception->getMessage() ),
 			);
 
 			return $current_value;

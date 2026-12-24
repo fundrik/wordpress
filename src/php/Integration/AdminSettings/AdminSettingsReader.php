@@ -150,9 +150,11 @@ final readonly class AdminSettingsReader {
 				$setting_class = $setting::class;
 
 				if ( isset( $setting_configs[ $setting_class ] ) ) {
+					// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 					throw new LogicException(
 						sprintf( 'Admin setting "%s" was registered twice.', $setting_class ),
 					);
+					// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 				}
 
 				$setting_configs[ $setting_class ] = [

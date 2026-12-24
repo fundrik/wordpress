@@ -40,12 +40,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( ! $wpdb instanceof wpdb ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Global $wpdb must be an instance of wpdb. Given: %s.',
 					get_debug_type( $wpdb ),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$this->wpdb = $wpdb;
@@ -78,6 +80,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to fetch row "%s" from table "%s".',
@@ -85,6 +88,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -121,6 +125,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$row = $this->wpdb->get_row( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( $this->wpdb->last_error !== '' ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to fetch row from table "%s" by column "%s" and value "%s".',
@@ -129,6 +134,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$value ?? 'NULL',
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -162,12 +168,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to fetch rows from table "%s".',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( ! is_array( $results ) ) {
@@ -211,12 +219,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to fetch rows from table "%s" by IDs.',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( ! is_array( $results ) ) {
@@ -255,6 +265,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to fetch rows from table "%s" by column "%s" and value "%s".',
@@ -263,6 +274,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$value ?? 'NULL',
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( ! is_array( $results ) ) {
@@ -290,13 +302,16 @@ final readonly class WpdbDatabase implements DatabasePort {
 	public function paginate( string $table, int $page, int $per_page ): array {
 
 		if ( $page <= 0 ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException( sprintf( 'Page must be a positive integer. Given: %d.', $page ) );
 		}
 
 		if ( $per_page <= 0 ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf( 'Items per page must be a positive integer. Given: %d.', $per_page ),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$table = $this->qualify_table_name( $table );
@@ -309,12 +324,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to count rows in table "%s".',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $total_items === 0 ) {
@@ -334,12 +351,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to fetch paginated rows from table "%s".',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( ! is_array( $results ) ) {
@@ -373,12 +392,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to check table existence for table "%s".',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $exists !== null;
@@ -410,6 +431,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to check row existence for table "%s" and ID "%s".',
@@ -417,6 +439,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					(string) $id,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $exists !== null;
@@ -449,6 +472,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to check row existence for table "%s", column "%s", value "%s".',
@@ -457,6 +481,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$value ?? 'NULL',
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $exists !== null;
@@ -481,20 +506,24 @@ final readonly class WpdbDatabase implements DatabasePort {
 		if ( $result === false || $this->wpdb->last_error !== '' ) {
 
 			if ( $this->is_duplicate_key_error() ) {
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 				throw new WpdbDuplicateKeyException(
 					sprintf(
 						'Cannot insert row into table "%s": duplicate key.',
 						$table,
 					),
 				);
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to insert row into table "%s".',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -519,12 +548,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $result === false || $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to update rows in table "%s".',
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $result;
@@ -563,6 +594,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$result = $this->wpdb->query( $query );
 
 		if ( $result === false || $this->wpdb->last_error !== '' ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to apply numeric deltas to row "%s" in table "%s".',
@@ -570,9 +602,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $result === 0 ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbRowNotFoundException(
 				sprintf(
 					'Cannot apply numeric deltas to row "%s" in table "%s": row not found.',
@@ -580,6 +614,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable
@@ -607,6 +642,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		if ( $result === false || $this->wpdb->last_error !== '' ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Failed to delete row "%s" from table "%s".',
@@ -614,10 +650,12 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $result === 0 ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbRowNotFoundException(
 				sprintf(
 					'Cannot delete row "%s" from table "%s": row not found.',
@@ -625,6 +663,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 					$table,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable
@@ -757,6 +796,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 			if ( $value !== null && ! is_scalar( $value ) ) {
 
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 				throw new WpdbDatabaseException(
 					sprintf(
 						'DB value must be scalar or null. Key: "%s". Given: %s.',
@@ -764,6 +804,7 @@ final readonly class WpdbDatabase implements DatabasePort {
 						get_debug_type( $value ),
 					),
 				);
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
 			$sanitized[ $key ] = $value;
@@ -824,12 +865,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 		foreach ( $deltas as $column => $delta ) {
 
 			if ( $delta === 0 ) {
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 				throw new WpdbDatabaseException(
 					sprintf(
 						'Numeric delta for column "%s" must be non-zero. Given: 0.',
 						$column,
 					),
 				);
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
 			$assignments[] = '%i = %i + %d';
@@ -879,12 +922,14 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$query = $this->wpdb->prepare( $sql, ...$args );
 
 		if ( ! is_string( $query ) ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WpdbDatabaseException(
 				sprintf(
 					'Prepared query must be a string. Given: %s.',
 					get_debug_type( $query ),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $query;

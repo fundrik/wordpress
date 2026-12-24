@@ -9,6 +9,7 @@ use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\Find
 use Fundrik\Core\Components\Campaigns\Domain\CampaignFactory;
 use Fundrik\Core\Components\Campaigns\Domain\Exceptions\CampaignFactoryException;
 use Fundrik\Core\Components\Shared\Domain\EntityVersion;
+use Psr\Log\LoggerInterface;
 use WP_Error;
 
 /**
@@ -27,10 +28,12 @@ final readonly class RestPreInsertCampaignSyncDataValidator {
 	 *
 	 * @param CampaignFactory $campaign_factory Builds Campaign entities from primitives.
 	 * @param FindCampaignByIdHandler $find_campaign_by_id Retrieves campaigns for version checks.
+	 * @param LoggerInterface $logger Writes version-check failure details.
 	 */
 	public function __construct(
 		private CampaignFactory $campaign_factory,
 		private FindCampaignByIdHandler $find_campaign_by_id,
+		private LoggerInterface $logger,
 	) {}
 
 	/**
@@ -133,10 +136,19 @@ final readonly class RestPreInsertCampaignSyncDataValidator {
 		try {
 			$persisted = $this->find_campaign_by_id->handle( $data->id->to_entity_id() );
 		} catch ( FindCampaignByIdException $e ) {
+			$this->logger->error(
+				'Failed to verify campaign version before REST save.',
+				[
+					'service_class' => self::class,
+					'operation' => 'validate_version',
+					'campaign_id' => $data->id->get_value(),
+					'exception' => $e,
+				],
+			);
 
 			return new WP_Error(
 				'fundrik_campaign_version_check_failed',
-				$e->getMessage(),
+				'Failed to verify campaign version.',
 				[ 'status' => 500 ],
 			);
 		}

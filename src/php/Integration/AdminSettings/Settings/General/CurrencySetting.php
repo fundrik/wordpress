@@ -100,9 +100,11 @@ final readonly class CurrencySetting implements AdminSettingInterface {
 			return $currency;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Settings error is escaped.
 		throw new InvalidArgumentException(
 			sprintf( 'Currency must contain exactly three Latin letters. Given: %s.', $currency ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 
 	/**

@@ -119,7 +119,7 @@ final readonly class YooKassaNotifyRestRequestHandler {
 		} catch ( Throwable $e ) {
 			$this->log_processing_failed( $e );
 
-			return new WP_Error( 'fundrik_notify_failed', $e->getMessage(), [ 'status' => 500 ] );
+			return new WP_Error( 'fundrik_notify_failed', 'Failed to process notification.', [ 'status' => 500 ] );
 		}
 
 		return new WP_REST_Response( [ 'status' => 'processed' ], 200 );
@@ -231,12 +231,14 @@ final readonly class YooKassaNotifyRestRequestHandler {
 		$donation = $this->find_donation_by_payment_id->handle( $payment_id );
 
 		if ( $donation === null ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST 500 fixed; error logged.
 			throw new RuntimeException(
 				sprintf(
 					'Cannot process notification for payment "%s": donation not found.',
 					$payment_id->get_value(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $donation;

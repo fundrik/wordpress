@@ -151,6 +151,7 @@ final class AllowedBlockTypesAllFilterHookDispatcher implements HookDispatcherIn
 		}
 
 		if ( $allowed !== true && $allowed !== false ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'allowed', hook: self::HOOK_NAME );
 		}
 
@@ -175,6 +176,7 @@ final class AllowedBlockTypesAllFilterHookDispatcher implements HookDispatcherIn
 		foreach ( $allowed as $allowed_type ) {
 
 			if ( ! is_string( $allowed_type ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 				throw InvalidHookDispatcherArgumentException::create( argument: 'allowed', hook: self::HOOK_NAME );
 			}
 		}
@@ -198,6 +200,7 @@ final class AllowedBlockTypesAllFilterHookDispatcher implements HookDispatcherIn
 	private function validate_editor_context( mixed $editor_context ): WP_Block_Editor_Context {
 
 		if ( ! $editor_context instanceof WP_Block_Editor_Context ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'editor_context', hook: self::HOOK_NAME );
 		}
 

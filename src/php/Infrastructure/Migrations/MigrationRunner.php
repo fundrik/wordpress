@@ -184,6 +184,7 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 			$this->update_current_db_version( $version );
 		} catch ( StorageExceptionInterface $e ) {
 			$this->logger->log_db_version_update_failed( $migration::class, $version );
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException(
 				sprintf(
 					'Migration "%s" was applied, but updating stored DB version failed.',
@@ -191,6 +192,7 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$this->logger->log_migration_applied( $migration::class, $version );
@@ -218,9 +220,11 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 
 			if ( isset( $map[ $version ] ) ) {
 
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 				throw new MigrationException(
 					sprintf( 'Migration version must be unique. Given: %s.', $version ),
 				);
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
 			$map[ $version ] = $migration;
@@ -250,8 +254,10 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 				return self::INITIAL_DB_VERSION;
 			}
 
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException( 'Failed to resolve starting database version.', previous: $e );
 		} catch ( InvalidArgumentException | StorageExceptionInterface $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException( 'Failed to resolve starting database version.', previous: $e );
 		}
 	}
@@ -273,6 +279,7 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 			$has_campaigns_table = $this->database->table_exists( $campaigns_table );
 			$has_donations_table = $this->database->table_exists( $donations_table );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException( 'Failed to determine whether this is a fresh install.', previous: $e );
 		}
 
@@ -294,6 +301,7 @@ final readonly class MigrationRunner implements MigrationRunnerPort {
 			return $this->database->get_charset_collate();
 		} catch ( DatabaseExceptionInterface $e ) {
 			$this->logger->log_charset_collate_failed( $e );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException( 'Failed to fetch database charset and collation.', previous: $e );
 		}
 	}

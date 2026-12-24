@@ -125,6 +125,7 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 		try {
 			$this->read_model_store->apply_summary_deltas( $campaign_id, $amount_delta, $count_delta );
 		} catch ( DatabaseRowNotFoundExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Consumer catches and logs.
 			throw new CampaignSummaryException(
 				sprintf(
 					'Cannot update campaign summary for donation "%s": campaign "%d" not found.',
@@ -133,11 +134,14 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Consumer catches and logs.
 			throw new CampaignSummaryException(
 				sprintf( 'Failed to update campaign summary for campaign "%d".', $campaign_id ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable
@@ -160,12 +164,14 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 		} catch ( InvalidDonationIdException ) {
 			$this->log_invalid_donation_id( $event );
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Invalid ID logged before the bus catches.
 			throw new CampaignSummaryException(
 				sprintf(
 					'Donation ID must be valid. Given: %s.',
 					$event->get_donation_id()->get_value(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -185,6 +191,7 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 					'operation' => 'update',
 					'outcome' => 'invalid',
 					'event_class' => $event::class,
+					'donation_id' => $event->get_donation_id()->get_value(),
 					'reason' => 'donation_id_not_uuid',
 				],
 			),
@@ -207,19 +214,23 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 		try {
 			$donation = $this->donations->find_by_id( $donation_id->to_entity_id() );
 		} catch ( DonationRepositoryExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Consumer catches and logs.
 			throw new CampaignSummaryException(
 				sprintf( 'Failed to retrieve donation "%s".', $donation_id->get_value() ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $donation === null ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Consumer catches and logs.
 			throw new CampaignSummaryException(
 				sprintf(
 					'Cannot update campaign summary for donation "%s": donation not found.',
 					$donation_id->get_value(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $donation;
@@ -244,6 +255,7 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 				$donation->get_campaign_id(),
 			)->get_value();
 		} catch ( InvalidCampaignIdException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Consumer catches and logs.
 			throw new CampaignSummaryException(
 				sprintf(
 					'Cannot update campaign summary for donation "%s": campaign ID is invalid.',
@@ -251,6 +263,7 @@ final readonly class CampaignSummaryApplicationEventUpdater implements Applicati
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 

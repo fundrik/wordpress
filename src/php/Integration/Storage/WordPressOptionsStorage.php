@@ -37,6 +37,7 @@ final readonly class WordPressOptionsStorage implements StoragePort {
 		$value = get_option( $key, $missing );
 
 		if ( $value === $missing ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new WordPressOptionNotFoundException( $key );
 		}
 
@@ -73,8 +74,10 @@ final readonly class WordPressOptionsStorage implements StoragePort {
 			return;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 		throw new WordPressOptionsStorageException(
 			sprintf( 'Failed to write option "%s".', $key ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 }

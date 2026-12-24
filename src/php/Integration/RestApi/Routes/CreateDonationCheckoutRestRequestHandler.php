@@ -33,6 +33,9 @@ use WP_REST_Response;
  */
 final readonly class CreateDonationCheckoutRestRequestHandler {
 
+	// Public text for unexpected checkout failures.
+	private const string CHECKOUT_FAILURE_MESSAGE = 'Failed to create checkout.';
+
 	// Temporary URL required by the current core checkout DTO.
 	private const string CORE_CHECKOUT_URL_PLACEHOLDER = 'https://example.invalid/';
 
@@ -74,7 +77,7 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 			return new WP_Error( 'rest_invalid_param', $e->getMessage(), [ 'status' => 400 ] );
 		} catch ( Throwable $e ) {
 			$this->log_unexpected_failure( 'normalize_request', $e );
-			return new WP_Error( 'fundrik_checkout_failed', $e->getMessage(), [ 'status' => 500 ] );
+			return new WP_Error( 'fundrik_checkout_failed', self::CHECKOUT_FAILURE_MESSAGE, [ 'status' => 500 ] );
 		}
 
 		try {
@@ -91,7 +94,7 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 		} catch ( Throwable $e ) {
 			$this->log_unexpected_failure( 'create_donation', $e );
 
-			return new WP_Error( 'fundrik_checkout_failed', $e->getMessage(), [ 'status' => 500 ] );
+			return new WP_Error( 'fundrik_checkout_failed', self::CHECKOUT_FAILURE_MESSAGE, [ 'status' => 500 ] );
 		}
 
 		return $this->create_checkout_response( $result );
@@ -132,7 +135,7 @@ final readonly class CreateDonationCheckoutRestRequestHandler {
 				),
 				409,
 			],
-			default => [ 'fundrik_checkout_failed', $exception->getMessage(), 500 ],
+			default => [ 'fundrik_checkout_failed', self::CHECKOUT_FAILURE_MESSAGE, 500 ],
 		};
 
 		$this->log_create_donation_failed( $campaign_id, $amount, $exception, $status < 500 );

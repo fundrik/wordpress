@@ -46,6 +46,7 @@ final readonly class CampaignId {
 
 			return new self( $id );
 		} catch ( InvalidEntityIdException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new InvalidCampaignIdException(
 				sprintf(
 					'Campaign ID must be a positive integer. Given: %s.',
@@ -53,6 +54,7 @@ final readonly class CampaignId {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -72,6 +74,7 @@ final readonly class CampaignId {
 		try {
 			return self::from_entity_id( EntityId::create( $value ) );
 		} catch ( InvalidEntityIdException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new InvalidCampaignIdException(
 				sprintf(
 					'Campaign ID must be a positive integer. Given: %s.',
@@ -79,6 +82,7 @@ final readonly class CampaignId {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -96,12 +100,14 @@ final readonly class CampaignId {
 	public static function from_entity_id_value( int|string $value ): self {
 
 		if ( ! is_int( $value ) ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new InvalidCampaignIdException(
 				sprintf(
 					'Campaign ID must be a positive integer. Given: %s.',
 					$value,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return self::from_value( $value );
@@ -119,6 +125,7 @@ final readonly class CampaignId {
 	public function get_value(): int {
 
 		// TODO: Remove this ignore when fundrik/core declares a positive-int return from EntityId::get_as_int().
+
 		// @phpstan-ignore return.type (fundrik/core v1.0.0 declares EntityId::get_as_int() as int.)
 		return $this->entity_id->get_as_int();
 	}

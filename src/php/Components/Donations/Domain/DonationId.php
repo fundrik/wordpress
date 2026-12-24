@@ -44,6 +44,7 @@ final readonly class DonationId {
 		try {
 			$uuid = $id->get_as_uuid();
 		} catch ( InvalidEntityIdException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new InvalidDonationIdException(
 				sprintf(
 					'Donation ID must be a valid UUIDv4. Given: %s.',
@@ -51,6 +52,7 @@ final readonly class DonationId {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		self::assert_uuid_v4( $uuid );
@@ -87,6 +89,7 @@ final readonly class DonationId {
 			$entity_id = EntityId::create( $value );
 			$uuid = $entity_id->get_as_uuid();
 		} catch ( InvalidEntityIdException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new InvalidDonationIdException(
 				sprintf(
 					'Donation ID must be a valid UUIDv4. Given: %s.',
@@ -94,6 +97,7 @@ final readonly class DonationId {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		self::assert_uuid_v4( $uuid );
@@ -115,12 +119,14 @@ final readonly class DonationId {
 	public static function from_entity_id_value( int|string $value ): self {
 
 		if ( ! is_string( $value ) ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new InvalidDonationIdException(
 				sprintf(
 					'Donation ID must be a valid UUIDv4. Given: %s.',
 					(string) $value,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return self::from_value( $value );
@@ -168,11 +174,13 @@ final readonly class DonationId {
 			return;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 		throw new InvalidDonationIdException(
 			sprintf(
 				'Donation ID must be a valid UUIDv4. Given: %s.',
 				$value,
 			),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 }

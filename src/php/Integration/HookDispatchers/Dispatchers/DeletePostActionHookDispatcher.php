@@ -131,6 +131,7 @@ final class DeletePostActionHookDispatcher implements HookDispatcherInterface {
 	private function validate_post_id( mixed $post_id ): int {
 
 		if ( ! is_int( $post_id ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'post_id', hook: self::HOOK_NAME );
 		}
 
@@ -153,6 +154,7 @@ final class DeletePostActionHookDispatcher implements HookDispatcherInterface {
 	private function validate_post( mixed $post ): WP_Post {
 
 		if ( ! $post instanceof WP_Post ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'post', hook: self::HOOK_NAME );
 		}
 

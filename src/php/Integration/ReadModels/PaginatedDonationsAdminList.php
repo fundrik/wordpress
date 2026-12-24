@@ -37,9 +37,11 @@ final readonly class PaginatedDonationsAdminList {
 	) {
 
 		if ( $per_page <= 0 ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Page catches; fixed output.
 			throw new InvalidArgumentException(
 				sprintf( 'Items per page must be a positive integer. Given: %d.', $per_page ),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 

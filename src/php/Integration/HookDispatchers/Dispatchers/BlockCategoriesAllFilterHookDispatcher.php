@@ -149,12 +149,14 @@ final class BlockCategoriesAllFilterHookDispatcher implements HookDispatcherInte
 	private function validate_categories( mixed $categories ): array {
 
 		if ( ! is_array( $categories ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'categories', hook: self::HOOK_NAME );
 		}
 
 		foreach ( $categories as $category ) {
 
 			if ( ! is_array( $category ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 				throw InvalidHookDispatcherArgumentException::create( argument: 'categories', hook: self::HOOK_NAME );
 			}
 		}
@@ -178,6 +180,7 @@ final class BlockCategoriesAllFilterHookDispatcher implements HookDispatcherInte
 	private function validate_editor_context( mixed $editor_context ): WP_Block_Editor_Context {
 
 		if ( ! $editor_context instanceof WP_Block_Editor_Context ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'editor_context', hook: self::HOOK_NAME );
 		}
 

@@ -9,6 +9,8 @@ use Fundrik\WordPress\Integration\AdminPages\AdminPageInterface;
 use Fundrik\WordPress\Integration\AdminPages\Tables\DonationsListTable;
 use Fundrik\WordPress\Integration\Services\DonationsAdminListService;
 use Override;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Represents the Fundrik donations admin page.
@@ -25,9 +27,11 @@ final readonly class DonationsAdminPage implements AdminPageInterface {
 	 * @since 1.0.0
 	 *
 	 * @param DonationsAdminListService $donations_list_service Provides paginated donation rows.
+	 * @param LoggerInterface $logger Writes donation list failures.
 	 */
 	public function __construct(
 		private DonationsAdminListService $donations_list_service,
+		private LoggerInterface $logger,
 	) {}
 
 	/**
@@ -48,6 +52,7 @@ final readonly class DonationsAdminPage implements AdminPageInterface {
 		);
 	}
 
+	// phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
 	/**
 	 * Renders the donations list page.
 	 *
@@ -56,7 +61,27 @@ final readonly class DonationsAdminPage implements AdminPageInterface {
 	private function render(): void {
 
 		$table = new DonationsListTable( $this->donations_list_service );
-		$table->prepare_items();
+
+		try {
+			$table->prepare_items();
+		} catch ( Throwable $e ) {
+			$this->logger->error(
+				'Failed to load donations admin list.',
+				[
+					'service_class' => self::class,
+					'operation' => 'prepare_items',
+					'exception' => $e,
+				],
+			);
+
+			echo '<div class="wrap"><h1>';
+			esc_html_e( 'Fundrik Donations', 'fundrik' );
+			echo '</h1>';
+			wp_admin_notice( esc_html__( 'Failed to load donations.', 'fundrik' ), [ 'type' => 'error' ] );
+			echo '</div>';
+			return;
+		}
+
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Fundrik Donations', 'fundrik' ); ?></h1>
@@ -66,4 +91,5 @@ final readonly class DonationsAdminPage implements AdminPageInterface {
 		</div>
 		<?php
 	}
+	// phpcs:enable
 }

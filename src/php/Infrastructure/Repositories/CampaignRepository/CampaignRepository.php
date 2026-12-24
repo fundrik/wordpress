@@ -67,10 +67,12 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 		try {
 			$row = $this->db->get_by_id( self::TABLE_NAME, $id_int );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Failed to fetch campaign "%d".', $id_int ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -99,10 +101,12 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 		try {
 			return $this->db->exists_by_id( self::TABLE_NAME, $id_int );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Failed to check campaign "%d" existence.', $id_int ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -127,6 +131,7 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 		$version = $campaign->get_version();
 
 		if ( ! $version->equals( EntityVersion::initial() ) ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf(
 					'Cannot insert campaign "%d": version must be initial. Given: %d.',
@@ -134,17 +139,22 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 					$version->get_value(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		try {
 			$this->db->insert( self::TABLE_NAME, $this->map_campaign_to_insert_row( $campaign, $campaign_id_int ) );
 		} catch ( DatabaseDuplicateKeyExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignAlreadyExistsException( $campaign_id_int, $e );
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Failed to insert campaign "%d".', $campaign_id_int ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$persisted = $this->find_by_id( $campaign_entity_id );
@@ -153,12 +163,14 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 			return $persisted;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 		throw new CampaignRepositoryException(
 			sprintf(
 				'Campaign "%d" was inserted, but fetching persisted snapshot failed.',
 				$campaign_id_int,
 			),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 	// phpcs:enable
 
@@ -197,21 +209,27 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 				],
 			);
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Failed to update campaign "%d".', $campaign_id_int ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $affected === 0 ) {
 
 			if ( ! $this->exists_by_id( $campaign_entity_id ) ) {
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 				throw new CampaignNotFoundException( $campaign_id_int, 'update' );
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Cannot update campaign "%d": version mismatch.', $campaign_id_int ),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$persisted = $this->find_by_id( $campaign_entity_id );
@@ -220,12 +238,14 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 			return $persisted;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 		throw new CampaignRepositoryException(
 			sprintf(
 				'Campaign "%d" was updated, but fetching persisted snapshot failed.',
 				$campaign_id_int,
 			),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 	// phpcs:enable
 
@@ -247,12 +267,15 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 		try {
 			$this->db->delete( self::TABLE_NAME, $id_int );
 		} catch ( DatabaseRowNotFoundExceptionInterface $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignNotFoundException( $id_int, 'delete', $e );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Failed to delete campaign "%d".', $id_int ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -272,6 +295,7 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 		try {
 			return CampaignId::from_entity_id( $id )->get_value();
 		} catch ( InvalidCampaignIdException $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException( $e->getMessage(), previous: $e );
 		}
 	}
@@ -305,10 +329,12 @@ final readonly class CampaignRepository implements CampaignRepositoryPort {
 			$id = $row['id'] ?? null;
 			$id_for_error = is_int( $id ) || is_string( $id ) ? $id : '<unavailable>';
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignRepositoryException(
 				sprintf( 'Failed to map campaign row "%s".', $id_for_error ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 

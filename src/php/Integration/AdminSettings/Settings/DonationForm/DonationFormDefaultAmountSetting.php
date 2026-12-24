@@ -100,9 +100,11 @@ final readonly class DonationFormDefaultAmountSetting implements AdminSettingInt
 			return $default_amount;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Settings error is escaped.
 		throw new InvalidArgumentException(
 			sprintf( 'Default donation amount must be a positive integer. Given: %d.', $default_amount ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 
 	/**

@@ -60,10 +60,12 @@ final readonly class DonationReadRepository implements DonationReadPort {
 		try {
 			$row = $this->db->get_by_id( self::TABLE_NAME, $id_value );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationReadException(
 				sprintf( 'Failed to fetch donation "%s".', $id_value ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -91,6 +93,7 @@ final readonly class DonationReadRepository implements DonationReadPort {
 		try {
 			[ $rows, $total ] = $this->db->paginate( self::TABLE_NAME, $page, $per_page );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationReadException( 'Failed to retrieve paginated donations.', previous: $e );
 		}
 
@@ -121,6 +124,7 @@ final readonly class DonationReadRepository implements DonationReadPort {
 		try {
 			return DonationId::from_entity_id( $id )->get_value();
 		} catch ( InvalidDonationIdException $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationReadException( $e->getMessage(), previous: $e );
 		}
 	}
@@ -160,10 +164,12 @@ final readonly class DonationReadRepository implements DonationReadPort {
 			$id = $row['id'] ?? null;
 			$id_for_error = is_string( $id ) ? $id : '<unavailable>';
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationReadException(
 				sprintf( 'Failed to map donation row "%s".', $id_for_error ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable

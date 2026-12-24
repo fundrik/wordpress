@@ -127,6 +127,7 @@ final class RestApiInitActionHookDispatcher implements HookDispatcherInterface {
 	private function validate_server( mixed $server ): WP_REST_Server {
 
 		if ( ! $server instanceof WP_REST_Server ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'server', hook: self::HOOK_NAME );
 		}
 

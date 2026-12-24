@@ -163,6 +163,7 @@ final class RestPostDispatchFilterHookDispatcher implements HookDispatcherInterf
 	private function validate_response( mixed $response ): WP_REST_Response {
 
 		if ( ! $response instanceof WP_REST_Response ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'response', hook: self::HOOK_NAME );
 		}
 
@@ -185,6 +186,7 @@ final class RestPostDispatchFilterHookDispatcher implements HookDispatcherInterf
 	private function validate_server( mixed $server ): WP_REST_Server {
 
 		if ( ! $server instanceof WP_REST_Server ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'server', hook: self::HOOK_NAME );
 		}
 
@@ -209,6 +211,7 @@ final class RestPostDispatchFilterHookDispatcher implements HookDispatcherInterf
 	private function validate_request( mixed $request ): WP_REST_Request {
 
 		if ( ! $request instanceof WP_REST_Request ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Dispatcher catches and logs.
 			throw InvalidHookDispatcherArgumentException::create( argument: 'request', hook: self::HOOK_NAME );
 		}
 

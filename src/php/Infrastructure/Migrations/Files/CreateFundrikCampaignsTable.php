@@ -65,10 +65,12 @@ final readonly class CreateFundrikCampaignsTable extends AbstractMigration {
 		try {
 			$this->database->query_with_args( $sql, $table_name );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException(
 				sprintf( 'Failed to create table "%s".', $table_name ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable

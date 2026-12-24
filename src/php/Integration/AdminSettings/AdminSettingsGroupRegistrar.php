@@ -189,7 +189,7 @@ final readonly class AdminSettingsGroupRegistrar {
 			add_settings_error(
 				$registration->option_name,
 				$registration->option_name . '_invalid',
-				$exception->getMessage(),
+				esc_html( $exception->getMessage() ),
 			);
 
 			// Preserve the last usable value after reporting the validation error.

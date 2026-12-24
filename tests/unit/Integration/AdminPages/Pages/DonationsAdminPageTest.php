@@ -26,6 +26,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 #[CoversClass( DonationsAdminPage::class )]
 #[UsesClass( AdminPageDefinitions::class )]
@@ -36,6 +37,7 @@ final class DonationsAdminPageTest extends WordPressTestCase {
 
 	private CampaignReadPort&MockInterface $campaign_read;
 	private DonationReadPort&MockInterface $donation_read;
+	private LoggerInterface&MockInterface $page_logger;
 	private DonationsAdminPage $admin_page;
 
 	#[Override]
@@ -45,6 +47,7 @@ final class DonationsAdminPageTest extends WordPressTestCase {
 
 		$this->campaign_read = Mockery::mock( CampaignReadPort::class );
 		$this->donation_read = Mockery::mock( DonationReadPort::class );
+		$this->page_logger = Mockery::mock( LoggerInterface::class );
 
 		$donation_query = new DonationQueryService(
 			new ReadDonationByIdHandler( $this->donation_read ),
@@ -59,6 +62,7 @@ final class DonationsAdminPageTest extends WordPressTestCase {
 				new DateTimeFormatter(),
 				new MoneyFormatter(),
 			),
+			$this->page_logger,
 		);
 	}
 
@@ -102,5 +106,52 @@ final class DonationsAdminPageTest extends WordPressTestCase {
 			'<div class="wrap"><h1>Fundrik Donations</h1><form method="get"><table></table></form></div>',
 			$output,
 		);
+	}
+
+	#[Test]
+	public function render_logs_failure_and_shows_fixed_message_when_loading_donations_fails(): void {
+
+		$render = null;
+		$failure = new RuntimeException(
+			'<b>Raw database failure</b>',
+			0,
+			new RuntimeException( '<script>Nested database detail</script>' ),
+		);
+
+		Functions\expect( 'add_submenu_page' )
+			->once()
+			->with(
+				AdminPageDefinitions::ROOT_MENU_SLUG,
+				__( 'Fundrik Donations', 'fundrik' ),
+				__( 'Donations', 'fundrik' ),
+				AdminPageDefinitions::CONTENT_CAPABILITY,
+				AdminPageDefinitions::DONATIONS_PAGE_ID,
+				Mockery::capture( $render ),
+			);
+
+		Functions\expect( 'wp_admin_notice' )
+			->once()
+			->with( 'Failed to load donations.', [ 'type' => 'error' ] );
+
+		$this->donation_read->shouldReceive( 'paginate' )->once()->andThrow( $failure );
+		$this->campaign_read->shouldNotReceive( 'find_by_ids' );
+		$this->page_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Failed to load donations admin list.',
+				Mockery::on( static fn ( array $context ): bool => ( $context['exception'] ?? null ) === $failure ),
+			);
+
+		$this->admin_page->register();
+
+		ob_start();
+		$render();
+		$output = (string) ob_get_clean();
+
+		self::assertStringContainsString( '<h1>Fundrik Donations</h1>', $output );
+		self::assertStringNotContainsString( 'Raw database failure', $output );
+		self::assertStringNotContainsString( 'Nested database detail', $output );
+		self::assertStringNotContainsString( '<table>', $output );
 	}
 }

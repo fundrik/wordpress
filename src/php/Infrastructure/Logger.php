@@ -198,6 +198,7 @@ abstract class Logger {
 	): void {
 
 		if ( ! isset( $this->service_class ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- No HTML output here.
 			throw new LogicException( $message );
 		}
 	}

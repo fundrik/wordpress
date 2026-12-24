@@ -46,12 +46,14 @@ abstract readonly class AbstractMigration {
 
 		if ( preg_match( self::VERSION_REGEX, $value ) !== 1 ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new MigrationException(
 				sprintf(
 					'Migration version must follow "YYYY_MM_DD_XX". Given: %s.',
 					$value,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return $value;

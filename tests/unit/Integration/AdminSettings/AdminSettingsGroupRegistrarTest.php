@@ -205,7 +205,8 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 		$group = $this->make_group( 'general', 'General', $setting );
 		$option_name = 'fundrik_general_currency_setting';
 		$registration_args = null;
-		$exception_message = 'Currency must contain exactly three Latin letters. Given: BOOL.';
+		$exception_message = 'Currency must contain exactly three Latin letters. Given: <b>BAD</b>.';
+		$escaped_message = 'Currency must contain exactly three Latin letters. Given: &lt;b&gt;BAD&lt;/b&gt;.';
 
 		$this->storage->set( $option_name, 'USD' );
 
@@ -214,6 +215,7 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 			->once()
 			->with( false )
 			->andThrow( new InvalidArgumentException( $exception_message ) );
+		Functions\expect( 'esc_html' )->once()->with( $exception_message )->andReturn( $escaped_message );
 
 		Functions\expect( 'add_settings_section' )->once();
 		Functions\expect( 'add_settings_field' )->once();
@@ -226,7 +228,7 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 			);
 		Functions\expect( 'add_settings_error' )
 			->once()
-			->with( $option_name, $option_name . '_invalid', $exception_message );
+			->with( $option_name, $option_name . '_invalid', $escaped_message );
 
 		$this->make_registrar( $group )->register_all();
 

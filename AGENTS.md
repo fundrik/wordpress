@@ -24,6 +24,14 @@
 - Add `stage`/`reason` only when there are 2+ meaningful failure branches that require different handling.
 - Preserve low-level details via `previous` exceptions, not by concatenating nested messages into the top-level message.
 
+# Exception Output and Suppression Policy
+
+- Treat exception messages and every `previous` as diagnostic data that may contain untrusted text. Do not HTML-escape them when constructing exceptions.
+- At plugin-owned output boundaries, escape HTML for its exact context. Return stable public text for unexpected REST errors while keeping the original exception in diagnostic context. Validation errors may include input values in JSON only when that is an intentional API contract; render them as text in clients.
+- Before adding or changing an exception or an `ExceptionNotEscaped` suppression, trace the affected exception through callers to REST responses, admin output, hook and event consumers, logs, and public PHP functions. Recheck the affected paths when adding a caller or output boundary, including `getMessage()`, string conversion, and every `previous`.
+- Suppress `WordPress.Security.EscapeOutput.ExceptionNotEscaped` only at the specific `throw` or flagged argument after its output paths are accounted for. Give a short reason beside the suppression. Do not disable the rule for a whole file or globally, and do not claim that a safe top-level message makes the `previous` chain safe.
+- Keep focused tests for changed plugin-owned output boundaries: untrusted exception messages and `previous` chains must not reach unexpected REST responses or HTML. Public PHP functions may propagate exceptions to their callers; do not describe host-controlled fatal-error display as a plugin guarantee.
+
 # Editing Conventions
 
 - When editing files in this repository, preserve Windows line endings (`CRLF`).

@@ -141,6 +141,7 @@ final readonly class MetaReader {
 		try {
 			return $caster( $value );
 		} catch ( InvalidArgumentException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new UnexpectedValueException(
 				sprintf(
 					'Post meta "%s" must be %s. Given: %s.',
@@ -150,6 +151,7 @@ final readonly class MetaReader {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 }

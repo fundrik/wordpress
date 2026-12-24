@@ -124,6 +124,7 @@ final class CampaignSummaryApplicationEventUpdaterTest extends MockeryTestCase {
 						&& ( $context['operation'] ?? null ) === 'update'
 						&& ( $context['outcome'] ?? null ) === 'invalid'
 						&& ( $context['event_class'] ?? null ) === DonationSucceededEvent::class
+						&& ( $context['donation_id'] ?? null ) === 11
 						&& ( $context['reason'] ?? null ) === 'donation_id_not_uuid',
 				),
 			);

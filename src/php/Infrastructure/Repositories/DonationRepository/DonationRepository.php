@@ -69,10 +69,12 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		try {
 			$row = $this->db->get_by_id( self::TABLE_NAME, $id_value );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to fetch donation "%s".', $id_value ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -101,10 +103,12 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		try {
 			$row = $this->db->get_by_column( self::TABLE_NAME, 'payment_id', $payment_id_value );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to fetch donation for payment "%s".', $payment_id_value ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -133,10 +137,12 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		try {
 			return $this->db->exists_by_column( self::TABLE_NAME, 'campaign_id', $campaign_id_value );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to check donations for campaign "%s".', $campaign_id_value ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -159,10 +165,12 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		try {
 			return $this->db->exists_by_id( self::TABLE_NAME, $id_value );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to check donation "%s" existence.', $id_value ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -187,6 +195,7 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		$version = $donation->get_version();
 
 		if ( ! $version->equals( EntityVersion::initial() ) ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf(
 					'Cannot insert donation "%s": version must be initial. Given: %d.',
@@ -194,6 +203,7 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 					$version->get_value(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		try {
@@ -202,12 +212,16 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 				$this->map_donation_to_insert_row( $donation, $donation_id, $campaign_id ),
 			);
 		} catch ( DatabaseDuplicateKeyExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationAlreadyExistsException( $donation_id, $e );
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to insert donation "%s".', $donation_id ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$persisted = $this->find_by_id( $donation->get_id() );
@@ -216,9 +230,11 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 			return $persisted;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 		throw new DonationRepositoryException(
 			sprintf( 'Donation "%s" was inserted, but fetching persisted snapshot failed.', $donation_id ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 	// phpcs:enable
 
@@ -256,21 +272,27 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 				],
 			);
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to update donation "%s".', $donation_id ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $affected === 0 ) {
 
 			if ( ! $this->exists_by_id( $donation->get_id() ) ) {
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 				throw new DonationNotFoundException( $donation_id );
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Cannot update donation "%s": version mismatch.', $donation_id ),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$persisted = $this->find_by_id( $donation->get_id() );
@@ -279,9 +301,11 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 			return $persisted;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 		throw new DonationRepositoryException(
 			sprintf( 'Donation "%s" was updated, but fetching persisted snapshot failed.', $donation_id ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 	// phpcs:enable
 
@@ -315,10 +339,12 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 			$id = $row['id'] ?? null;
 			$id_for_error = is_string( $id ) ? $id : '<unavailable>';
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException(
 				sprintf( 'Failed to map donation row "%s".', $id_for_error ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 
@@ -396,6 +422,7 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		try {
 			return DonationId::from_entity_id( $id )->get_value();
 		} catch ( InvalidDonationIdException $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException( $e->getMessage(), previous: $e );
 		}
 	}
@@ -416,6 +443,7 @@ final readonly class DonationRepository implements DonationRepositoryPort {
 		try {
 			return CampaignId::from_entity_id( $id )->get_value();
 		} catch ( InvalidCampaignIdException $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new DonationRepositoryException( $e->getMessage(), previous: $e );
 		}
 	}

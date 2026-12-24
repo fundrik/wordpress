@@ -119,6 +119,7 @@ final readonly class RegisterRestApiRoutesBootUnit implements BootUnitInterface 
 
 		if ( $result === false ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new RuntimeException(
 				sprintf(
 					'Failed to register REST route "%s%s".',
@@ -126,6 +127,7 @@ final readonly class RegisterRestApiRoutesBootUnit implements BootUnitInterface 
 					$route_path,
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fundrik\WordPress\Tests\Integration\SyncPostToCampaign;
 
 use Fundrik\Core\Components\Campaigns\Application\Ports\CampaignRepository\CampaignRepositoryPort;
+use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdException;
 use Fundrik\Core\Components\Campaigns\Application\UseCases\FindCampaignById\FindCampaignByIdHandler;
 use Fundrik\Core\Components\Campaigns\Domain\CampaignFactory;
 use Fundrik\WordPress\Components\Campaigns\Domain\CampaignId;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Psr\Log\LoggerInterface;
 use WP_Error;
 
 #[CoversClass( RestPreInsertCampaignSyncDataValidator::class )]
@@ -27,6 +29,7 @@ use WP_Error;
 final class RestPreInsertCampaignSyncDataValidatorTest extends WordPressTestCase {
 
 	private CampaignRepositoryPort&MockInterface $campaign_repository;
+	private LoggerInterface&MockInterface $logger;
 	private RestPreInsertCampaignSyncDataValidator $validator;
 
 	#[Override]
@@ -35,9 +38,11 @@ final class RestPreInsertCampaignSyncDataValidatorTest extends WordPressTestCase
 		parent::setUp();
 
 		$this->campaign_repository = Mockery::mock( CampaignRepositoryPort::class );
+		$this->logger = Mockery::mock( LoggerInterface::class );
 		$this->validator = new RestPreInsertCampaignSyncDataValidator(
 			new CampaignFactory(),
 			new FindCampaignByIdHandler( $this->campaign_repository ),
+			$this->logger,
 		);
 	}
 
@@ -126,19 +131,36 @@ final class RestPreInsertCampaignSyncDataValidatorTest extends WordPressTestCase
 	public function validate_or_error_returns_error_when_campaign_lookup_fails(): void {
 
 		$data = $this->make_rest_campaign_sync_data();
+		$low_level_failure = new FakeCampaignRepositoryException( '<script>raw database error</script>' );
 
 		$this->campaign_repository
 			->shouldReceive( 'find_by_id' )
 			->once()
 			->with( $data->id->to_entity_id() )
-			->andThrow( new FakeCampaignRepositoryException( 'Database failed.' ) );
+			->andThrow( $low_level_failure );
+		$this->logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'Failed to verify campaign version before REST save.',
+				Mockery::on(
+					static function ( array $context ) use ( $low_level_failure ): bool {
+
+						$exception = $context['exception'] ?? null;
+
+						return ( $context['campaign_id'] ?? null ) === 10
+							&& $exception instanceof FindCampaignByIdException
+							&& $exception->getPrevious() === $low_level_failure;
+					},
+				),
+			);
 
 		$result = $this->validator->validate_or_error( $data );
 
 		self::assert_error(
 			$result,
 			'fundrik_campaign_version_check_failed',
-			'Failed to retrieve campaign "10".',
+			'Failed to verify campaign version.',
 			[ 'status' => 500 ],
 		);
 	}

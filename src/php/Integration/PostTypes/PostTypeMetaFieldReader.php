@@ -176,6 +176,7 @@ final class PostTypeMetaFieldReader {
 			return;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 		throw new InvalidArgumentException(
 			sprintf(
 				'Post meta default for "%s" in "%s" must match "%s". Given: %s.',
@@ -185,6 +186,7 @@ final class PostTypeMetaFieldReader {
 				get_debug_type( $default ),
 			),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 	// phpcs:enable
 }

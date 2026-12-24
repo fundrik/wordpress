@@ -143,7 +143,7 @@ final class SyncPostToCampaignBootUnitTest extends WordPressTestCase {
 			$find_campaign,
 			$delete_campaign,
 			new RestPreInsertCampaignSyncDataExtractor( $settings_reader ),
-			new RestPreInsertCampaignSyncDataValidator( $campaign_factory, $find_campaign ),
+			new RestPreInsertCampaignSyncDataValidator( $campaign_factory, $find_campaign, $this->psr_logger ),
 			new RestAfterInsertCampaignSyncDataExtractor( $settings_reader ),
 			new RestAfterInsertCampaignSynchronizer(
 				$this->make_campaign_command_service( $campaign_factory, $delete_campaign ),

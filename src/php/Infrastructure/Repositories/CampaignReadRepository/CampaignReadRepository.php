@@ -59,10 +59,12 @@ final readonly class CampaignReadRepository implements CampaignReadPort {
 		try {
 			$row = $this->db->get_by_id( self::TABLE_NAME, $id_int );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignReadException(
 				sprintf( 'Failed to retrieve campaign "%d".', $id_int ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		if ( $row === null ) {
@@ -97,6 +99,7 @@ final readonly class CampaignReadRepository implements CampaignReadPort {
 		try {
 			$rows = $this->db->get_all_by_ids( self::TABLE_NAME, ...$campaign_ids );
 		} catch ( DatabaseExceptionInterface $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignReadException( 'Failed to retrieve campaigns.', previous: $e );
 		}
 
@@ -125,6 +128,7 @@ final readonly class CampaignReadRepository implements CampaignReadPort {
 		try {
 			return CampaignId::from_entity_id( $id )->get_value();
 		} catch ( InvalidCampaignIdException $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignReadException( $e->getMessage(), previous: $e );
 		}
 	}
@@ -191,10 +195,12 @@ final readonly class CampaignReadRepository implements CampaignReadPort {
 			$id = $row['id'] ?? null;
 			$id_for_error = is_int( $id ) || is_string( $id ) ? $id : '<unavailable>';
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new CampaignReadException(
 				sprintf( 'Failed to map campaign row "%s".', $id_for_error ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 	// phpcs:enable

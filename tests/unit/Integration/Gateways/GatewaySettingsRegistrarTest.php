@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\Gateways;
 
+use Brain\Monkey\Functions;
 use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
@@ -163,8 +164,12 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 		$option_name = 'fundrik_example_timeout_setting';
 		$field = $this->make_field( 'timeout', 'Timeout', WpSchemaType::Integer, 10 );
 		$field->shouldReceive( 'sanitize_value' )->once()->with( false )->andThrow(
-			new InvalidArgumentException( 'Value must be int. Given: bool.' ),
+			new InvalidArgumentException( 'Value must be int. Given: <b>BAD</b>.' ),
 		);
+		Functions\expect( 'esc_html' )
+			->once()
+			->with( 'Value must be int. Given: <b>BAD</b>.' )
+			->andReturn( 'Value must be int. Given: &lt;b&gt;BAD&lt;/b&gt;.' );
 
 		$this->make_registrar(
 			new FakeStorage( [ $option_name => '25' ] ),
@@ -179,7 +184,7 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 			[
 				'setting' => $option_name,
 				'code' => $option_name . '_invalid',
-				'message' => 'Value must be int. Given: bool.',
+				'message' => 'Value must be int. Given: &lt;b&gt;BAD&lt;/b&gt;.',
 				'type' => 'error',
 			],
 			$this->settings_api->get_errors()[0],

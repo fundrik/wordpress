@@ -87,6 +87,7 @@ final readonly class PostTypeRegistrar {
 
 		if ( $result instanceof WP_Error ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new PostTypeRegistrationException(
 				sprintf(
 					'Cannot register post type "%s": %s.',
@@ -94,6 +95,7 @@ final readonly class PostTypeRegistrar {
 					$result->get_error_message(),
 				),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		$this->register_post_meta_fields( $post_type_config );
@@ -194,6 +196,7 @@ final readonly class PostTypeRegistrar {
 
 			if ( ! $result ) {
 
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 				throw new PostMetaRegistrationException(
 					sprintf(
 						'Failed to register post meta "%s" for post type "%s".',
@@ -201,6 +204,7 @@ final readonly class PostTypeRegistrar {
 						$post_type_id,
 					),
 				);
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 		}
 	}

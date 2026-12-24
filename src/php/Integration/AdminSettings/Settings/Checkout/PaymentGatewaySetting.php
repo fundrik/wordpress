@@ -127,6 +127,7 @@ final readonly class PaymentGatewaySetting implements AdminSettingInterface {
 			}
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Settings error is escaped.
 		throw new InvalidArgumentException(
 			sprintf(
 				'Payment gateway must be one of: %s. Given: %s.',
@@ -134,6 +135,7 @@ final readonly class PaymentGatewaySetting implements AdminSettingInterface {
 				$gateway_id,
 			),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 
 	/**

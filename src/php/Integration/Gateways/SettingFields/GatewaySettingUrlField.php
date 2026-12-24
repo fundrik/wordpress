@@ -116,10 +116,12 @@ final readonly class GatewaySettingUrlField implements GatewaySettingFieldInterf
 			return Url::create( $url )->get_value();
 		} catch ( InvalidUrlException $e ) {
 
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Settings error is escaped.
 			throw new InvalidArgumentException(
 				sprintf( 'Return URL must be a valid URL. Given: %s.', $url ),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 

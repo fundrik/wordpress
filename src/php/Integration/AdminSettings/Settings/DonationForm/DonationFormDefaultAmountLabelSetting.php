@@ -100,9 +100,11 @@ final readonly class DonationFormDefaultAmountLabelSetting implements AdminSetti
 			return $default_amount_label;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Settings error is escaped.
 		throw new InvalidArgumentException(
 			sprintf( 'Default amount label must not be empty. Given: %s.', $default_amount_label ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 
 	/**

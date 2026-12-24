@@ -98,17 +98,21 @@ final readonly class GatewayRouter implements DonationGatewayPort {
 			}
 
 			if ( ! $gateway->is_configured() ) {
+				// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST 500 fixed; error logged.
 				throw new GatewayResolutionException(
 					sprintf( 'Cannot resolve gateway "%s": gateway is not configured.', $selected_gateway_id ),
 				);
+				// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
 
 			return $gateway;
 		}
 
+		// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST 500 fixed; error logged.
 		throw new GatewayResolutionException(
 			sprintf( 'Cannot resolve gateway "%s": gateway is not registered.', $selected_gateway_id ),
 		);
+		// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 	}
 
 	/**

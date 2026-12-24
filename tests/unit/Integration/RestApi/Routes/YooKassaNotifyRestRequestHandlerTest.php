@@ -11,6 +11,7 @@ use Fundrik\Core\Components\Donations\Application\Events\DonationRejectedEvent;
 use Fundrik\Core\Components\Donations\Application\Events\DonationSucceededEvent;
 use Fundrik\Core\Components\Donations\Application\Ports\DonationRepository\DonationRepositoryPort;
 use Fundrik\Core\Components\Donations\Application\UseCases\FindDonationById\FindDonationByIdHandler;
+use Fundrik\Core\Components\Donations\Application\UseCases\FindDonationByPaymentId\FindDonationByPaymentIdException;
 use Fundrik\Core\Components\Donations\Application\UseCases\FindDonationByPaymentId\FindDonationByPaymentIdHandler;
 use Fundrik\Core\Components\Donations\Application\UseCases\ProcessDonationPaymentResult\ProcessDonationPaymentResultHandler;
 use Fundrik\Core\Components\Donations\Application\UseCases\ProcessDonationPaymentResult\ProcessDonationPaymentResultPolicy;
@@ -25,6 +26,7 @@ use Fundrik\Core\Components\Shared\Domain\EntityId;
 use Fundrik\WordPress\Infrastructure\Logger;
 use Fundrik\WordPress\Integration\RestApi\RestRouteHandlerLogger;
 use Fundrik\WordPress\Integration\RestApi\Routes\YooKassaNotifyRestRequestHandler;
+use Fundrik\WordPress\Tests\Fixtures\FakeDonationRepositoryException;
 use Fundrik\WordPress\Tests\WordPressTestCase;
 use Mockery;
 use Mockery\MockInterface;
@@ -286,6 +288,36 @@ final class YooKassaNotifyRestRequestHandlerTest extends WordPressTestCase {
 	}
 
 	#[Test]
+	public function handle_keeps_nested_repository_failure_out_of_response(): void {
+
+		$payload = $this->make_payment_payload( NotificationEventType::PAYMENT_SUCCEEDED );
+		$request = $this->make_request( $payload );
+		$previous = new RuntimeException( '<script>Raw database detail</script>' );
+		$failure = new FakeDonationRepositoryException( '<b>Raw repository failure</b>', 0, $previous );
+
+		$this->expect_ip_verification( $request, $payload, true );
+		$this->donations->shouldReceive( 'find_by_payment_id' )->once()->andThrow( $failure );
+		$this->psr_logger
+			->shouldReceive( 'error' )
+			->once()
+			->with(
+				'YooKassa notification processing failed.',
+				Mockery::on(
+					static function ( array $context ) use ( $failure ): bool {
+
+						$exception = $context['exception'] ?? null;
+						return $exception instanceof FindDonationByPaymentIdException
+							&& $exception->getPrevious() === $failure;
+					},
+				),
+			);
+
+		$result = $this->handler->handle( $request );
+
+		$this->assert_rest_error( $result, 'fundrik_notify_failed', 'Failed to process notification.', 500 );
+	}
+
+	#[Test]
 	public function handle_logs_error_and_returns_failure_when_donation_is_not_found(): void {
 
 		$payload = $this->make_payment_payload( NotificationEventType::PAYMENT_SUCCEEDED );
@@ -313,12 +345,7 @@ final class YooKassaNotifyRestRequestHandlerTest extends WordPressTestCase {
 
 		$result = $this->handler->handle( $request );
 
-		$this->assert_rest_error(
-			$result,
-			'fundrik_notify_failed',
-			sprintf( 'Cannot process notification for payment "%s": donation not found.', self::PAYMENT_ID ),
-			500,
-		);
+		$this->assert_rest_error( $result, 'fundrik_notify_failed', 'Failed to process notification.', 500 );
 	}
 
 	public static function supported_notification_cases(): iterable {

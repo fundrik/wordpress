@@ -98,9 +98,11 @@ final readonly class ExposeCampaignEditorSettingsBootUnit implements BootUnitInt
 		$encoded_settings = wp_json_encode( $settings );
 
 		if ( $encoded_settings === false ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Admin notice escapes output.
 			throw new LogicException(
 				sprintf( 'Failed to encode campaign editor settings payload "%s".', $object_name ),
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		wp_add_inline_script(

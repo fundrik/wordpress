@@ -146,6 +146,7 @@ final readonly class OptionReader {
 		try {
 			return $caster( $value );
 		} catch ( InvalidArgumentException $e ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
 			throw new UnexpectedValueException(
 				sprintf(
 					'Option "%s" must be %s. Given: %s.',
@@ -155,6 +156,7 @@ final readonly class OptionReader {
 				),
 				previous: $e,
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 	}
 }

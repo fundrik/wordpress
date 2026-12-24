@@ -192,12 +192,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 
 		$result = $this->handler->handle( $request );
 
-		$this->assert_rest_error(
-			$result,
-			'fundrik_checkout_failed',
-			'Failed to read request parameter "donation_id".',
-			500,
-		);
+		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Failed to create checkout.', 500 );
 	}
 
 	#[Test]
@@ -282,12 +277,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 
 		$result = $this->handler->handle( $this->make_request() );
 
-		$this->assert_rest_error(
-			$result,
-			'fundrik_checkout_failed',
-			sprintf( 'Cannot create checkout for donation "%s": donation could not be prepared.', self::DONATION_ID ),
-			500,
-		);
+		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Failed to create checkout.', 500 );
 	}
 
 	#[Test]
@@ -315,12 +305,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 
 		$result = $this->handler->handle( $this->make_request() );
 
-		$this->assert_rest_error(
-			$result,
-			'fundrik_checkout_failed',
-			sprintf( 'Failed to create checkout for donation "%s".', self::DONATION_ID ),
-			500,
-		);
+		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Failed to create checkout.', 500 );
 	}
 
 	#[Test]
@@ -331,7 +316,7 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 		$this->gateway
 			->shouldReceive( 'create_checkout' )
 			->once()
-			->andThrow( new RuntimeException( 'Gateway exploded.' ) );
+			->andThrow( new RuntimeException( '<script>Gateway exploded.</script>' ) );
 
 		$this->expect_log(
 			level: 'error',
@@ -342,12 +327,12 @@ final class CreateDonationCheckoutRestRequestHandlerTest extends WordPressTestCa
 				'stage' => 'unexpected',
 			],
 			exception_class: RuntimeException::class,
-			exception_message: 'Gateway exploded.',
+			exception_message: '<script>Gateway exploded.</script>',
 		);
 
 		$result = $this->handler->handle( $this->make_request() );
 
-		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Gateway exploded.', 500 );
+		$this->assert_rest_error( $result, 'fundrik_checkout_failed', 'Failed to create checkout.', 500 );
 	}
 
 	private function make_checkout_handler(): CreateDonationCheckoutHandler {
