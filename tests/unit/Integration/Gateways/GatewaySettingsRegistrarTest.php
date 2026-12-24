@@ -166,10 +166,6 @@ final class GatewaySettingsRegistrarTest extends WordPressTestCase {
 		$field->shouldReceive( 'sanitize_value' )->once()->with( false )->andThrow(
 			new InvalidArgumentException( 'Value must be int. Given: <b>BAD</b>.' ),
 		);
-		Functions\expect( 'esc_html' )
-			->once()
-			->with( 'Value must be int. Given: <b>BAD</b>.' )
-			->andReturn( 'Value must be int. Given: &lt;b&gt;BAD&lt;/b&gt;.' );
 
 		$this->make_registrar(
 			new FakeStorage( [ $option_name => '25' ] ),

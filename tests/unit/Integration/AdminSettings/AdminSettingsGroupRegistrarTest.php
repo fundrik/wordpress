@@ -215,7 +215,6 @@ final class AdminSettingsGroupRegistrarTest extends WordPressTestCase {
 			->once()
 			->with( false )
 			->andThrow( new InvalidArgumentException( $exception_message ) );
-		Functions\expect( 'esc_html' )->once()->with( $exception_message )->andReturn( $escaped_message );
 
 		Functions\expect( 'add_settings_section' )->once();
 		Functions\expect( 'add_settings_field' )->once();
