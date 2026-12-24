@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fundrik\WordPress\Tests\Integration\Gateways;
 
-use Brain\Monkey\Functions;
 use Fundrik\WordPress\Integration\AdminPages\AdminPageDefinitions;
 use Fundrik\WordPress\Integration\Gateways\GatewayInterface;
 use Fundrik\WordPress\Integration\Gateways\GatewaySettingsRegistrar;
