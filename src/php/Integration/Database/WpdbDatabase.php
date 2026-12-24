@@ -74,9 +74,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = "SELECT * FROM %i WHERE id = {$placeholder} LIMIT 1";
 		$query = $this->prepare_query( $sql, $table, $id );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL prepared by prepare_query().
 		// phpcs:ignore Generic.Commenting.DocComment.MissingShort, SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 		/** @var array<string, mixed>|null $row */
 		$row = $this->wpdb->get_row( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -120,9 +122,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = "SELECT * FROM %i {$where_sql} LIMIT 1";
 		$query = $this->prepare_query( $sql, $table, ...$where_args );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL prepared by prepare_query().
 		// phpcs:ignore Generic.Commenting.DocComment.MissingShort, SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 		/** @var array<string, mixed>|null $row */
 		$row = $this->wpdb->get_row( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
@@ -162,9 +166,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = 'SELECT * FROM %i';
 		$query = $this->prepare_query( $sql, $table );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL prepared by prepare_query().
 		// phpcs:ignore Generic.Commenting.DocComment.MissingShort, SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 		/** @var list<array<string, mixed>>|null $results */
 		$results = $this->wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -213,9 +219,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 		);
 		$query = $this->prepare_query( $sql, $table, ...$ids );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL prepared by prepare_query().
 		// phpcs:ignore Generic.Commenting.DocComment.MissingShort, SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 		/** @var list<array<string, mixed>>|null $results */
 		$results = $this->wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -259,9 +267,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = "SELECT * FROM %i {$where_sql}";
 		$query = $this->prepare_query( $sql, $table, ...$where_args );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL prepared by prepare_query().
 		// phpcs:ignore Generic.Commenting.DocComment.MissingShort, SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 		/** @var list<array<string, mixed>>|null $results */
 		$results = $this->wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -319,8 +329,10 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$count_sql = 'SELECT COUNT(*) FROM %i';
 		$count_query = $this->prepare_query( $count_sql, $table );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared by prepare_query().
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$total_items = (int) $this->wpdb->get_var( $count_query );
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -345,9 +357,11 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = 'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d';
 		$query = $this->prepare_query( $sql, $table, $per_page, $offset );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL prepared by prepare_query().
 		// phpcs:ignore Generic.Commenting.DocComment.MissingShort, SlevomatCodingStandard.TypeHints.DisallowMixedTypeHint.DisallowedMixedTypeHint
 		/** @var list<array<string, mixed>>|null $results */
 		$results = $this->wpdb->get_results( $query, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -387,8 +401,10 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = 'SHOW TABLES LIKE %s';
 		$query = $this->prepare_query( $sql, $table );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared by prepare_query().
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$exists = $this->wpdb->get_var( $query );
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -426,8 +442,10 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = "SELECT 1 FROM %i WHERE id = {$placeholder} LIMIT 1";
 		$query = $this->prepare_query( $sql, $table, $id );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared by prepare_query().
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$exists = $this->wpdb->get_var( $query );
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -467,8 +485,10 @@ final readonly class WpdbDatabase implements DatabasePort {
 		$sql = "SELECT 1 FROM %i {$where_sql} LIMIT 1";
 		$query = $this->prepare_query( $sql, $table, ...$where_args );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared by prepare_query().
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$exists = $this->wpdb->get_var( $query );
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $this->wpdb->last_error !== '' ) {
 
@@ -590,8 +610,10 @@ final readonly class WpdbDatabase implements DatabasePort {
 
 		$query = $this->prepare_query( $sql, ...$args );
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared by prepare_query().
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$result = $this->wpdb->query( $query );
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $result === false || $this->wpdb->last_error !== '' ) {
 			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Diagnostic; output handled at plugin boundary.
@@ -669,19 +691,21 @@ final readonly class WpdbDatabase implements DatabasePort {
 	// phpcs:enable
 
 	/**
-	 * Executes a raw SQL query.
+	 * Executes a trusted or previously prepared SQL query.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $sql The SQL query to execute.
+	 * @param string $sql Trusted SQL statement or prepared query.
 	 *
 	 * @throws WpdbDatabaseException When execution fails.
 	 */
 	#[Override]
 	public function query( string $sql ): void {
 
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Current caller prepares SQL.
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$result = $this->wpdb->query( $sql );
+		// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		if ( $result === false || $this->wpdb->last_error !== '' ) {
 

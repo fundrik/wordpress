@@ -197,11 +197,11 @@ interface DatabasePort {
 	public function delete( string $table, int|string $id ): void;
 
 	/**
-	 * Executes a raw SQL query.
+	 * Executes a trusted or previously prepared SQL query.
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $sql The SQL to execute.
+	 * @param string $sql Trusted SQL statement or prepared query.
 	 *
 	 * @throws DatabaseExceptionInterface When execution fails.
 	 */
