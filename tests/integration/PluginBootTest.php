@@ -91,21 +91,36 @@ final class PluginBootTest extends WordPressIntegrationTestCase {
 	public function activation_refreshes_campaign_rewrite_rules_after_post_type_registration(): void {
 
 		$this->set_option_for_test( 'fundrik_rewrite_rules_flush_pending', '0' );
+		$original_rules = get_option( 'rewrite_rules' );
+		self::assertIsArray( $original_rules );
 
-		fundrik_activate();
-		self::assertSame( '1', get_option( 'fundrik_rewrite_rules_flush_pending' ) );
-
-		fundrik_flush_rewrite_rules();
-		self::assertFalse( get_option( 'fundrik_rewrite_rules_flush_pending' ) );
-
-		$rules = get_option( 'rewrite_rules' );
-		self::assertIsArray( $rules );
-		self::assertNotEmpty(
-			array_filter(
-				array_keys( $rules ),
-				static fn ( string $rule ): bool => str_starts_with( $rule, 'campaigns/' ),
-			),
+		$rules_without_campaign = array_filter(
+			$original_rules,
+			static fn ( string $rule ): bool => ! str_starts_with( $rule, 'campaigns/' ),
+			ARRAY_FILTER_USE_KEY,
 		);
+
+		try {
+			update_option( 'rewrite_rules', $rules_without_campaign );
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Dispatches the plugin activation hook.
+			do_action( 'activate_' . FUNDRIK_BASENAME );
+			self::assertSame( '1', get_option( 'fundrik_rewrite_rules_flush_pending' ) );
+
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Simulates the next WordPress init after activation.
+			do_action( 'init' );
+			self::assertFalse( get_option( 'fundrik_rewrite_rules_flush_pending' ) );
+
+			$rules = get_option( 'rewrite_rules' );
+			self::assertIsArray( $rules );
+			self::assertNotEmpty(
+				array_filter(
+					array_keys( $rules ),
+					static fn ( string $rule ): bool => str_starts_with( $rule, 'campaigns/' ),
+				),
+			);
+		} finally {
+			update_option( 'rewrite_rules', $original_rules );
+		}
 	}
 
 	#[Test]
