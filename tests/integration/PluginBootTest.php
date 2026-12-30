@@ -88,6 +88,27 @@ final class PluginBootTest extends WordPressIntegrationTestCase {
 	}
 
 	#[Test]
+	public function activation_refreshes_campaign_rewrite_rules_after_post_type_registration(): void {
+
+		$this->set_option_for_test( 'fundrik_rewrite_rules_flush_pending', '0' );
+
+		fundrik_activate();
+		self::assertSame( '1', get_option( 'fundrik_rewrite_rules_flush_pending' ) );
+
+		fundrik_flush_rewrite_rules();
+		self::assertFalse( get_option( 'fundrik_rewrite_rules_flush_pending' ) );
+
+		$rules = get_option( 'rewrite_rules' );
+		self::assertIsArray( $rules );
+		self::assertNotEmpty(
+			array_filter(
+				array_keys( $rules ),
+				static fn ( string $rule ): bool => str_starts_with( $rule, 'campaigns/' ),
+			),
+		);
+	}
+
+	#[Test]
 	public function plugin_registers_and_dispatches_public_rest_routes(): void {
 
 		$routes = rest_get_server()->get_routes();

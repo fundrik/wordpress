@@ -21,6 +21,7 @@ final class PublicApiTest extends WordPressIntegrationTestCase {
 		$this->set_option_for_test( 'fundrik_checkout_selected_gateway_setting', 'yookassa' );
 		$this->set_option_for_test( 'fundrik_yookassa_shop_id_setting', 'test-shop-id' );
 		$this->set_option_for_test( 'fundrik_yookassa_secret_key_setting', 'test-secret-key' );
+		$this->set_option_for_test( 'fundrik_yookassa_return_url_setting', 'https://example.test/return' );
 		$this->set_option_for_test( 'fundrik_donation_form_default_amount_setting', 25 );
 		$this->set_option_for_test( 'fundrik_donation_form_default_amount_label_setting', 'Contribution' );
 
@@ -66,6 +67,7 @@ final class PublicApiTest extends WordPressIntegrationTestCase {
 		$this->set_option_for_test( 'fundrik_checkout_selected_gateway_setting', 'yookassa' );
 		$this->set_option_for_test( 'fundrik_yookassa_shop_id_setting', 'test-shop-id' );
 		$this->set_option_for_test( 'fundrik_yookassa_secret_key_setting', 'test-secret-key' );
+		$this->set_option_for_test( 'fundrik_yookassa_return_url_setting', 'https://example.test/return' );
 
 		$post = $this->get_post( $campaign_id );
 

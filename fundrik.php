@@ -27,6 +27,7 @@
 
 declare(strict_types=1);
 
+use Fundrik\WordPress\Integration\PostTypes\Configs\CampaignPostTypeConfig;
 use Fundrik\WordPress\Kernel\Container\ContainerBindingsRegistrar;
 use Fundrik\WordPress\Kernel\Container\ContainerBindingsRegistry;
 use Fundrik\WordPress\Kernel\Container\ContainerFactory;
@@ -87,7 +88,44 @@ function fundrik_init(): void {
 }
 // phpcs:enable
 
-add_action( 'plugins_loaded', 'fundrik_init' );
+add_action( 'plugins_loaded', fundrik_init( ... ) );
+
+/**
+ * Schedules rewrite rules to be refreshed after activation.
+ *
+ * @since 1.0.0
+ *
+ * @internal
+ */
+function fundrik_activate(): void {
+
+	update_option( 'fundrik_rewrite_rules_flush_pending', '1', false );
+}
+
+register_activation_hook( __FILE__, fundrik_activate( ... ) );
+
+/**
+ * Refreshes rewrite rules once after activation.
+ *
+ * @since 1.0.0
+ *
+ * @internal
+ */
+function fundrik_flush_rewrite_rules(): void {
+
+	if ( get_option( 'fundrik_rewrite_rules_flush_pending' ) !== '1' ) {
+		return;
+	}
+
+	if ( ! post_type_exists( CampaignPostTypeConfig::ID ) ) {
+		return;
+	}
+
+	flush_rewrite_rules();
+	delete_option( 'fundrik_rewrite_rules_flush_pending' );
+}
+
+add_action( 'init', fundrik_flush_rewrite_rules( ... ), PHP_INT_MAX );
 
 /**
  * Renders an admin notice when the plugin failed during the current request.
@@ -121,7 +159,7 @@ function fundrik_render_failure_notice(): void {
 	echo '</p></div>';
 }
 
-add_action( 'admin_notices', 'fundrik_render_failure_notice' );
+add_action( 'admin_notices', fundrik_render_failure_notice( ... ) );
 
 /**
  * Checks whether WordPress debug mode is enabled.

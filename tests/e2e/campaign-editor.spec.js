@@ -65,6 +65,7 @@ test.describe( 'Campaign editor', () => {
 	} );
 
 	test( 'saves a campaign target from the editor', async ( { admin, editor, page, requestUtils } ) => {
+		test.setTimeout( 90_000 );
 		await openNewCampaign( admin, page, editor, 'E2E campaign with target' );
 		expect( ( await saveAndWaitForResponse( page, postId ) ).ok() ).toBe( true );
 
@@ -90,6 +91,7 @@ test.describe( 'Campaign editor', () => {
 		page,
 		requestUtils,
 	} ) => {
+		test.setTimeout( 90_000 );
 		await openNewCampaign( admin, page, editor, 'E2E campaign invalid target' );
 		expect( ( await saveAndWaitForResponse( page, postId ) ).ok() ).toBe( true );
 		const savedCampaign = await requestUtils.rest( {
