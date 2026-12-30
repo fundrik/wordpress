@@ -140,7 +140,12 @@ final class DonationsAdminPageTest extends WordPressTestCase {
 			->once()
 			->with(
 				'Failed to load donations admin list.',
-				Mockery::on( static fn ( array $context ): bool => ( $context['exception'] ?? null ) === $failure ),
+				Mockery::on(
+					static fn ( array $context ): bool =>
+						( $context['service_class'] ?? null ) === DonationsAdminPage::class
+						&& ( $context['operation'] ?? null ) === 'prepare_items'
+						&& ( $context['exception'] ?? null ) === $failure,
+				),
 			);
 
 		$this->admin_page->register();

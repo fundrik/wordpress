@@ -148,7 +148,9 @@ final class RestPreInsertCampaignSyncDataValidatorTest extends WordPressTestCase
 
 						$exception = $context['exception'] ?? null;
 
-						return ( $context['campaign_id'] ?? null ) === 10
+						return ( $context['service_class'] ?? null ) === RestPreInsertCampaignSyncDataValidator::class
+							&& ( $context['operation'] ?? null ) === 'validate_version'
+							&& ( $context['campaign_id'] ?? null ) === 10
 							&& $exception instanceof FindCampaignByIdException
 							&& $exception->getPrevious() === $low_level_failure;
 					},
